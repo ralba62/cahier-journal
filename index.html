@@ -38,7 +38,7 @@ h1,h2,h3,p{margin:0}
 .chalks i:nth-child(2){background:#ffd84d;width:24px}.chalks i:nth-child(3){background:#f59ab5;width:29px}.chalks i:nth-child(4){background:#9fd0ff;width:18px}
 
 #bk{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:190px;text-align:right;font-size:13.5px;color:#d9e6cf}
-#bk .btn{background:var(--chalk);color:var(--ink);border-color:var(--chalk)}#bk.late .btn{background:var(--yellow);border-color:var(--yellow)}#bk.late span{color:#ffe28a}
+@media(max-width:760px){body #bk{width:100%;max-width:min(100%,calc(100vw - 80px));min-width:0}body #bk span{flex:1;min-width:0;white-space:normal}}#bk .btn{background:var(--chalk);color:var(--ink);border-color:var(--chalk)}#bk.late .btn{background:var(--yellow);border-color:var(--yellow)}#bk.late span{color:#ffe28a}
 
 /* Intercalaires */
 nav{display:flex;gap:5px;margin:26px 14px 0;flex-wrap:wrap}
@@ -2804,7 +2804,7 @@ let S,storeOK=true,lost=false;
 try{const raw=localStorage.getItem(KEY);S=raw?norm(JSON.parse(raw)):fresh()}
 catch(e){lost=true;S=fresh();try{const r=localStorage.getItem(KEY);if(r)localStorage.setItem(KEY+'-illisible',r)}catch(_){}}
 function store(){try{localStorage.setItem(KEY,JSON.stringify(S));if(!storeOK){storeOK=true;render()}}catch(e){if(storeOK){storeOK=false;render()}}}
-function save(){store();dirSoon()}
+function save(){store();syTouch();dirSoon()}
 addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{S=norm(JSON.parse(e.newValue));if(!$('#dlg').open)render()}catch(_){}}});
 
 /* ---------- Jours et activités ---------- */
@@ -2863,14 +2863,15 @@ const filled=()=>S.set.ready&&(Object.keys(S.days).length||S.memos.length||Objec
 const nowT=()=>{const d=new Date();return hm(d.getHours()*60+d.getMinutes())};
 async function dirInit(){if(!FS)return;
   try{const h=await idb('readonly',s=>s.get('dir'));if(!h)return;DIR.h=h;DIR.st=await h.queryPermission({mode:'readwrite'})==='granted'?'ok':'ask'}catch(_){DIR.h=null;DIR.st='none'}
-  if(!$('#dlg').open)render()}
+  if(!$('#dlg').open)render();return dirSync()}
 async function dirPick(){
   let h;try{h=await showDirectoryPicker({id:'cahier-journal',mode:'readwrite',startIn:'documents'})}catch(e){toast("Aucun dossier choisi. Si le navigateur a refusé, créez un nouveau dossier dans Documents et choisissez celui-là.");return false}
-  DIR.h=h;DIR.st='ok';DIR.name=null;S.set.nodir=false;store();try{await idb('readwrite',s=>s.put(h,'dir'))}catch(_){}
-  if(filled())await dirWrite();render();toast(`Dossier choisi : ${h.name}`);return true}
-async function dirAsk(){try{if(await DIR.h.requestPermission({mode:'readwrite'})!=='granted'){toast('Autorisation refusée : la sauvegarde automatique reste en pause');return}DIR.st='ok';await dirWrite(true)}catch(_){DIR.st='lost'}render()}
-async function dirStop(){clearTimeout(DIR.t);DIR.h=null;DIR.st='none';S.set.nodir=true;store();try{await idb('readwrite',s=>s.delete('dir'))}catch(_){}render();toast('Sauvegarde automatique arrêtée')}
-function dirSoon(){if(DIR.st!=='ok')return;const n=Date.now();DIR.first||=n;clearTimeout(DIR.t);DIR.t=setTimeout(dirWrite,n-DIR.first>20000?0:4000)}
+  await DIR.busy.catch(()=>{});dirReset();DIR.h=h;DIR.st='ok';S.set.nodir=false;store();try{await idb('readwrite',s=>s.put(h,'dir'))}catch(_){}
+  const was=S.set.ready,got=await dirSync(was);if(!was&&got)return true;render();
+  toast(DIR.clash?'Ce dossier contient déjà un autre cahier : choisissez la version à garder':!was&&step===1?'Aucun cahier dans ce dossier pour le moment. Continuez les étapes : le vôtre y sera rangé.':`Dossier choisi : ${h.name}`);return true}
+async function dirAsk(){try{if(await DIR.h.requestPermission({mode:'readwrite'})!=='granted'){toast('Autorisation refusée : la sauvegarde automatique reste en pause');return}DIR.st='ok';await dirSync()}catch(_){DIR.st='lost'}render()}
+async function dirStop(){dirReset();DIR.h=null;DIR.st='none';S.set.nodir=true;store();try{await idb('readwrite',s=>s.delete('dir'))}catch(_){}render();toast('Sauvegarde automatique arrêtée')}
+function dirSoon(){if(DIR.st!=='ok')return;const n=Date.now();DIR.first||=n;clearTimeout(DIR.t);DIR.t=setTimeout(dirSync,n-DIR.first>20000?0:4000)}
 // Un fichier par jour. Si un autre appareil écrit dans le même dossier, le nom est complété pour ne rien écraser.
 async function dirName(day){
   if(DIR.name?.day===day)return DIR.name.f;
@@ -2878,41 +2879,110 @@ async function dirName(day){
   try{const o=JSON.parse(await(await(await DIR.h.getFileHandle(f)).getFile()).text());if(o.dev!==dev)f=`cahier-journal-${day}-${dev}.json`}catch(e){if(e.name!=='NotFoundError'&&!(e instanceof SyntaxError))throw e}
   DIR.name={day,f};return f}
 const put_=async(f,txt)=>{const w=await(await DIR.h.getFileHandle(f,{create:true})).createWritable();await w.write(txt);await w.close()};
-const pack=()=>JSON.stringify({...S,dev},null,1);
-function dirWrite(force){
-  clearTimeout(DIR.t);DIR.first=0;if(DIR.st!=='ok'||!filled())return Promise.resolve(false);
-  return DIR.busy=DIR.busy.catch(()=>{}).then(async()=>{const d=today();
-    try{const b=[S.set.backup,S.set.bt];S.set.backup=d;S.set.bt=nowT();
-      try{await put_(await dirName(d),pack())}catch(e){[S.set.backup,S.set.bt]=b;throw e}
-      store();drawBk();return true}
-    catch(e){DIR.st=e.name==='NotAllowedError'||e.name==='SecurityError'?'ask':'lost';DIR.name=null;if(!$('#dlg').open&&!/^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement?.tagName))render();else drawBk();return false}})}
+const pack=()=>JSON.stringify({...S,dev,vv:syGet().vv},null,1);
+/* Cahier partagé : « cahier-journal.json » est lu à l'ouverture, au retour sur la page et toutes les 15 s, puis réécrit après chaque changement.
+   vv compte les enregistrements de chaque appareil : on sait ainsi si une version prolonge l'autre ou si les deux ont changé chacune de leur côté. */
+const SHARED='cahier-journal.json',SYK=KEY+'-partage';
+function syGet(){try{const o=JSON.parse(localStorage.getItem(SYK));if(o)return{vv:vvOf(o.vv),d:str(o.d),at:str(o.at)}}catch(_){}return{vv:{},d:'debut',at:''}}
+const syPut=o=>{try{localStorage.setItem(SYK,JSON.stringify(o))}catch(_){}};
+const vvOf=o=>{const r={};if(o&&typeof o==='object')for(const k in o)if(/^\w{1,8}$/.test(k)&&Number.isInteger(o[k])&&o[k]>0)r[k]=o[k];return r};
+const vvGe=(a,b)=>Object.keys(b).every(k=>(a[k]||0)>=b[k]);
+const vvMax=(a,b)=>{const r={...a};for(const k in b)r[k]=Math.max(r[k]||0,b[k]);return r};
+const syTouch=()=>syPut({...syGet(),d:uid(),at:today()+' '+nowT()});
+// Contenu comparable : sans identifiants ni préférences propres à l'appareil
+const canon=o=>JSON.stringify(o,(k,v)=>k==='id'||v===false||v===''?undefined:v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v)||'';
+const contenu=o=>{const{backup,bt,later,nodir,...set}=o.set;return{set,edt:o.edt,days:o.days,memos:o.memos}};
+function diff(a,b){const x=[],d=[...new Set([...Object.keys(a.days),...Object.keys(b.days)])].sort().filter(k=>canon(a.days[k]||{})!==canon(b.days[k]||{}));
+  if(d.length)x.push(d.slice(0,3).map(long).join(', ')+(d.length>3?` et ${d.length-3} autre${d.length>4?'s':''} jour${d.length>4?'s':''}`:''));
+  if(canon(a.edt)!==canon(b.edt))x.push("l'emploi du temps");if(canon(a.memos)!==canon(b.memos))x.push('les mémos');if(canon(contenu(a).set)!==canon(contenu(b).set))x.push('les réglages');return x.join(' ; ')}
+const redraw=()=>{if(dlg.open||/^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement?.tagName)){DIR.need=true;drawBk()}else{DIR.need=false;render()}};
+const dirReset=()=>{clearTimeout(DIR.t);DIR.first=0;DIR.name=DIR.clash=DIR.pick=DIR.seen=null;DIR.bad=DIR.fail=0};
+let typed=0;addEventListener('input',()=>{typed=Date.now()},true);
+async function readShared(){
+  let f;try{f=await(await DIR.h.getFileHandle(SHARED)).getFile()}catch(e){if(e.name==='NotFoundError')return null;throw e}
+  const txt=await f.text(),seen=f.lastModified+'/'+f.size;
+  try{const o=JSON.parse(txt);if(o.v>2)return{bad:'new',seen};return{o:norm(o),vv:vvOf(o.vv),txt,seen}}catch(_){return{bad:'txt',seen}}}
+function adopt(R,vv){
+  const later=S.set.later,first=!S.set.ready;S=R.o;S.set.later=later;S.set.nodir=false;undoS=null;lost=false;store();syPut({vv,d:'',at:''});DIR.clash=null;DIR.seen=R.seen;DIR.need=false;
+  if(first){step=1;view='semaine';cur=works(today())?today():near(today(),1)}
+  setT();const y=scrollY;render();scrollTo(0,first?0:y);toast(first?'Cahier retrouvé dans le dossier':'Cahier mis à jour depuis le dossier')}
+async function writeShared(){
+  const d=today(),b=[S.set.backup,S.set.bt],sy=syGet(),tok=sy.d;sy.vv[dev]=(sy.vv[dev]||0)+1;syPut(sy);S.set.backup=d;S.set.bt=nowT();
+  const txt=pack();
+  try{await put_(SHARED,txt);if(filled())await put_(await dirName(d),txt)}catch(e){[S.set.backup,S.set.bt]=b;throw e}
+  const n=syGet();if(n.d===tok)syPut({...n,d:'',at:''});store();DIR.clash=null;DIR.fail=0;drawBk();return true}
+// Compare l'appareil et le dossier, puis charge, enregistre ou demande quelle version garder
+function dirSync(force){
+  clearTimeout(DIR.t);DIR.first=0;if(DIR.st!=='ok')return Promise.resolve(false);
+  return DIR.busy=DIR.busy.catch(()=>{}).then(async()=>{if(DIR.st!=='ok')return false;
+    try{
+      const R=await readShared();
+      if(R?.bad){if(DIR.pick==='mine'){DIR.pick=null;DIR.bad=0;return await writeShared()}
+        if(++DIR.bad===3||R.bad==='new'){DIR.badK=R.bad;DIR.bad=3;redraw()}return false}
+      if(DIR.bad){const v=DIR.bad>2;DIR.bad=0;if(v)redraw()}
+      if(!R)return S.set.ready?await writeShared():false;
+      // une saisie en cours ou une fenêtre ouverte passe avant le chargement
+      const wait=()=>{if(dlg.open)return true;const el=document.activeElement;if(S.set.ready&&el&&/^(TEXTAREA|INPUT)$/.test(el.tagName)){if(Date.now()-typed<4000)return true;el.blur()}return false};
+      let sy=syGet();
+      if(!S.set.ready){if(!R.o.set.ready||wait())return false;adopt(R,R.vv);return true}
+      const max=vvMax(sy.vv,R.vv),ge=vvGe(R.vv,sy.vv),le=vvGe(sy.vv,R.vv);
+      if(canon(contenu(S))===canon(contenu(R.o))){const c=DIR.clash;DIR.clash=null;syPut({vv:max,d:'',at:''});DIR.seen=R.seen;if(c)redraw();if(force||!ge)return await writeShared();
+        if(S.set.backup!==R.o.set.backup||S.set.bt!==R.o.set.bt){S.set.backup=R.o.set.backup;S.set.bt=R.o.set.bt;store();drawBk()}return true}
+      if(le){if(sy.d||force||!ge)return await writeShared();DIR.seen=R.seen;return true}
+      if(ge&&!sy.d){if(wait())return false;sy=syGet();if(!sy.d){adopt(R,R.vv);return true}}
+      // les deux versions ont changé
+      const key=JSON.stringify(R.vv);
+      if(DIR.pick&&DIR.clash?.key===key){const p=DIR.pick,n=`cahier-journal-${today()}-version-ecartee-${dev}-${nowT().replace(':','h')}.json`;DIR.pick=null;
+        await put_(n,p==='mine'?R.txt:pack());
+        if(p==='mine'){syPut({...syGet(),vv:max});await writeShared();render();toast('Version de cet ordinateur gardée')}
+        else{adopt(R,max);await writeShared();render();toast('Version du dossier chargée')}
+        return true}
+      DIR.pick=null;const w=diff(S,R.o),chg=DIR.clash?.key!==key||DIR.clash.w!==w;DIR.seen=R.seen;DIR.clash={key,w,when:lastBk(R.o.set)};if(chg)redraw();return false}
+    catch(e){DIR.pick=null;
+      if(e.name==='NotAllowedError'||e.name==='SecurityError')DIR.st='ask';
+      else if(e.name==='NotFoundError'||++DIR.fail>4)DIR.st='lost';
+      else{DIR.t=setTimeout(dirSync,5000);return false} // fichier occupé par la synchronisation : nouvel essai
+      DIR.name=null;redraw();return false}})}
+const dirWrite=()=>dirSync(true);
+// Vérification légère : le fichier n'est relu que s'il a changé
+async function dirPoll(){
+  if(DIR.need)redraw();
+  if(DIR.st!=='ok'||DIR.first||document.visibilityState!=='visible')return;
+  if(!syGet().d&&S.set.ready&&!DIR.clash){try{const f=await(await DIR.h.getFileHandle(SHARED)).getFile();if(f.lastModified+'/'+f.size===DIR.seen)return}catch(_){}}
+  return dirSync()}
+setInterval(dirPoll,15000);addEventListener('focus',dirPoll);
+const pickV=v=>()=>{DIR.pick=v;return dirSync()};
 // Copie de précaution avant d'effacer ou de remplacer tout le cahier
-async function dirKeep(){if(DIR.st!=='ok'||!filled())return;clearTimeout(DIR.t);try{await DIR.busy.catch(()=>{});await put_(`cahier-journal-${today()}-avant-remplacement-${nowT().replace(':','h')}.json`,pack())}catch(_){}}
-addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&DIR.first)dirWrite()});
-addEventListener('pagehide',()=>{if(DIR.first)dirWrite()});
+async function dirKeep(){if(DIR.st!=='ok'||!filled())return;try{await DIR.busy.catch(()=>{});await put_(`cahier-journal-${today()}-avant-remplacement-${nowT().replace(':','h')}.json`,pack())}catch(_){}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dirPoll();else if(DIR.first)dirSync()});
+addEventListener('pagehide',()=>{if(DIR.first)dirSync()});
 function download(){
   S.set.backup=today();S.set.bt=nowT();store();
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download=`cahier-journal-${today()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   render();toast('Sauvegarde envoyée dans vos téléchargements')}
 async function backup(){
-  if(DIR.st==='ask')return dirAsk().then(()=>{if(DIR.st==='ok')toast('Sauvegarde faite dans le dossier '+DIR.h.name)});
-  if(DIR.st==='ok'){if(!filled())return toast("Le cahier est vide : rien à sauvegarder pour l'instant");if(await dirWrite(true)){render();return toast('Sauvegarde faite dans le dossier '+DIR.h.name)}}
+  if(DIR.st==='ask')return dirAsk().then(()=>{if(DIR.st==='ok'&&!DIR.clash)toast('Sauvegarde faite dans le dossier '+DIR.h.name)});
+  if(DIR.st==='ok'){if(!filled())return toast("Le cahier est vide : rien à sauvegarder pour l'instant");if(DIR.clash||DIR.bad>2){scrollTo(0,0);return toast('Répondez d\'abord au message en haut de la page')}
+    if(await dirWrite()){render();return toast('Sauvegarde faite dans le dossier '+DIR.h.name)}}
   download()}
-const lastBk=()=>{const b=S.set.backup;return !b?'':(b===today()?"aujourd'hui":b===add(today(),-1)?'hier':'le '+D(b).getDate()+'/'+String(D(b).getMonth()+1).padStart(2,'0'))+(S.set.bt?' à '+h(S.set.bt):'')};
+const lastBk=(s=S.set)=>{const b=s.backup;return !b?'':(b===today()?"aujourd'hui":b===add(today(),-1)?'hier':'le '+D(b).getDate()+'/'+String(D(b).getMonth()+1).padStart(2,'0'))+(s.bt?' à '+h(s.bt):'')};
 const lateBk=()=>Object.keys(S.days).length>2&&(!S.set.backup||add(S.set.backup,7)<=today());
-function drawBk(){const el=$('#bk');el.hidden=!S.set.ready;if(el.hidden)return;const p=DIR.st==='ask'||DIR.st==='lost'||lateBk();
-  el.className=p?'late':'';el.innerHTML=`<button class="btn" data-act="backup">Sauvegarder</button><span>${DIR.st==='ok'?'Automatique. ':DIR.st==='ask'?'Automatique en pause. ':DIR.st==='lost'?'Dossier introuvable. ':''}${S.set.backup?'Dernière : '+lastBk():'Aucune sauvegarde'}</span>`}
+function drawBk(){const el=$('#bk');el.hidden=!S.set.ready;if(el.hidden)return;const p=DIR.st==='ask'||DIR.st==='lost'||DIR.clash||DIR.bad>2||lateBk();
+  el.className=p?'late':'';el.innerHTML=`<button class="btn" data-act="backup">Sauvegarder</button><span>${DIR.st==='ok'?DIR.clash?'Deux versions. ':DIR.bad>2?'Fichier illisible. ':'Automatique. ':DIR.st==='ask'?'Automatique en pause. ':DIR.st==='lost'?'Dossier introuvable. ':''}${S.set.backup?'Dernière : '+lastBk():'Aucune sauvegarde'}</span>`}
+const CLOUD="Pour utiliser plusieurs ordinateurs, choisissez sur chacun le même dossier synchronisé, par exemple avec Nextcloud : le cahier le plus récent s'y charge tout seul.";
 const HOWDIR="Dans la fenêtre qui s'ouvre, allez dans Documents, cliquez sur <b>Nouveau dossier</b>, nommez-le « Cahier journal », puis choisissez-le. Le navigateur refuse les dossiers Documents, Bureau et Téléchargements eux-mêmes.";
 const CHROME="La sauvegarde automatique dans un dossier fonctionne avec <b>Google Chrome</b> ou <b>Microsoft Edge</b>, sur ordinateur.";
 function warn(){
-  const m=(t,b)=>`<div class="msg"><span>${t}</span>${b}</div>`,B1=(a,l)=>`<button class="btn sm" data-act="${a}">${l}</button>`;
+  const m=(t,b)=>`<div class="msg"><span>${t}</span>${b||''}</div>`,B1=(a,l)=>`<button class="btn sm" data-act="${a}">${l}</button>`;
   if(!storeOK)return m("<b>L'enregistrement ne marche pas dans ce navigateur.</b> Faites une sauvegarde dans un fichier avant de fermer la page.",B1('backup','Sauvegarder'));
   if(lost)return m('Les données enregistrées étaient illisibles. Rechargez votre dernière sauvegarde.',B1('import','Charger une sauvegarde'));
   if(!S.set.ready||view==='about')return '';
-  if(DIR.st==='ask')return m(`<b>La sauvegarde automatique est en pause.</b> Le navigateur demande votre accord pour écrire dans le dossier « ${esc(DIR.h.name)} ». S'il propose d'autoriser à chaque visite, choisissez cette réponse.`,B1('dirAsk','Reprendre'));
+  if(DIR.st==='ask')return m(`<b>La sauvegarde automatique est en pause.</b> Le navigateur demande votre accord pour utiliser le dossier « ${esc(DIR.h.name)} ». Cliquez avant d'écrire : la version la plus récente sera chargée. S'il propose d'autoriser à chaque visite, choisissez cette réponse.`,B1('dirAsk','Reprendre'));
   if(DIR.st==='lost')return m("<b>Le dossier de sauvegarde est introuvable ou refuse l'écriture.</b> Il a peut-être été déplacé ou renommé.",B1('dirPick','Choisir un dossier'));
+  if(DIR.st==='ok'&&DIR.clash)return m(`<b>Votre cahier a été modifié à deux endroits.</b> Version du dossier : enregistrée ${esc(DIR.clash.when||'à une date inconnue')}.${syGet().at?` Version de cet ordinateur : modifiée ${esc(lastBk({backup:syGet().at.slice(0,10),bt:syGet().at.slice(11)}))}.`:''}${DIR.clash.w?` Ce qui diffère : ${esc(DIR.clash.w)}.`:''} L'autre version sera conservée dans le dossier.`,B1('keepMine','Garder celle de cet ordinateur')+B1('keepDir','Prendre celle du dossier'));
+  if(DIR.st==='ok'&&DIR.bad>2)return DIR.badK==='new'?m("<b>Le cahier du dossier vient d'une version plus récente de l'appli.</b> Rechargez cette page pour la mettre à jour."):m("<b>Le cahier du dossier est illisible.</b> Vous pouvez le remplacer par celui de cet ordinateur.",S.set.ready?B1('keepMine','Le remplacer'):'');
   if(view==='set'||S.set.later>=today())return '';
-  if(FS&&DIR.st==='none'&&!S.set.nodir)return m("<b>Sauvegarde automatique.</b> Choisissez un dossier : une copie datée de votre cahier y sera rangée chaque jour où vous l'utilisez. "+HOWDIR,B1('dirPick','Choisir un dossier')+B1('dirNo','Non merci'));
+  if(FS&&DIR.st==='none'&&!S.set.nodir)return m("<b>Sauvegarde automatique.</b> Choisissez un dossier : une copie datée de votre cahier y sera rangée chaque jour où vous l'utilisez. "+HOWDIR+' '+CLOUD,B1('dirPick','Choisir un dossier')+B1('dirNo','Non merci'));
   if(lateBk())return m(`<b>${S.set.backup?'Dernière sauvegarde : '+esc(lastBk())+'.':"Aucune sauvegarde pour l'instant."}</b> Gardez une copie de votre cahier dans un fichier.`,B1('backup','Sauvegarder')+B1('later','Me le rappeler demain'));
   return '';
 }
@@ -3055,7 +3125,7 @@ function vTrans(){
 function vAbout(){
   const a=r=>`<li><a href="${r[1]}" target="_blank" rel="noopener noreferrer">${esc(r[0])}</a></li>`;
   return `<div class="stack" style="max-width:820px">${S.set.ready?'':'<p><button class="btn" data-act="view" data-v="start">Revenir au démarrage</button></p>'}<section class="box"><h2>Un outil personnel</h2><p>Ce cahier journal est un outil gratuit, créé par un enseignant avec l'aide d'une intelligence artificielle. Ce n'est pas un outil officiel : il n'est ni édité ni validé par le ministère de l'Éducation nationale.</p></section>
-  <section class="box"><h2>Vos données restent chez vous</h2><ul><li>Tout ce que vous écrivez est enregistré dans ce navigateur, sur cet appareil. L'appli n'envoie rien, ne crée pas de compte et ne mesure pas l'audience.</li><li>Si vous choisissez un dossier de sauvegarde, l'appli y écrit un fichier par jour d'utilisation. Elle n'ouvre dans ce dossier que ses propres sauvegardes. Si ce dossier est synchronisé avec un service en ligne, les copies y partent aussi.</li><li>Si vous utilisez la version en ligne, l'hébergeur GitHub Pages reçoit, comme tout site, des informations techniques de connexion telles que l'adresse IP.</li><li>Sur un ordinateur partagé, une autre personne utilisant le même navigateur peut lire votre cahier.</li><li>Écrivez des initiales plutôt que des noms d'élèves ou de collègues, et gardez vos fichiers de sauvegarde pour vous.</li><li>Pour tout supprimer : Réglages, puis « Effacer mon cahier ». Les fichiers de sauvegarde sont à supprimer à part.</li></ul></section>
+  <section class="box"><h2>Vos données restent chez vous</h2><ul><li>Tout ce que vous écrivez est enregistré dans ce navigateur, sur cet appareil. L'appli n'envoie rien, ne crée pas de compte et ne mesure pas l'audience.</li><li>Si vous choisissez un dossier de sauvegarde, l'appli y écrit votre cahier et une copie par jour d'utilisation. Elle n'ouvre dans ce dossier que ses propres sauvegardes. Si ce dossier est synchronisé avec un service en ligne, les copies y partent aussi.</li><li>Si vous utilisez la version en ligne, l'hébergeur GitHub Pages reçoit, comme tout site, des informations techniques de connexion telles que l'adresse IP.</li><li>Sur un ordinateur partagé, une autre personne utilisant le même navigateur peut lire votre cahier.</li><li>Écrivez des initiales plutôt que des noms d'élèves ou de collègues, et gardez vos fichiers de sauvegarde pour vous.</li><li>Pour tout supprimer : Réglages, puis « Effacer mon cahier ». Les fichiers de sauvegarde sont à supprimer à part.</li></ul></section>
   <section class="box"><h2>Sources</h2><p>Objectifs repris des programmes en vigueur en 2026-2027, de la TPS au CM2. De nouveaux textes s'appliqueront en CE1, CE2 et CM2 à la rentrée 2027. Ne sont pas repris : le programme de culture littéraire du cours moyen et celui d'éducation à la vie affective et relationnelle. En cas de doute, le texte officiel fait foi.</p><ul>${Object.values(R0).map(a).join('')}</ul><p style="margin-top:8px">Volumes horaires : arrêté du 9 novembre 2015 modifié. Vacances scolaires : calendrier officiel 2026-2027, données ouvertes du ministère de l'Éducation nationale.</p></section></div>`;
 }
 
@@ -3068,8 +3138,8 @@ const ZT={A:'Besançon, Bordeaux, Clermont-Ferrand, Dijon, Grenoble, Limoges, Ly
 const fZone=()=>`<label class="f">Zone de vacances<select id="zone">${['A','B','C'].map(z=>`<option value="${z}" ${z===S.set.zone?'selected':''}>Zone ${z} : ${ZT[z]}</option>`).join('')}</select></label>`;
 const fDir=()=>{
   if(!FS)return `<div class="tip"><b>Votre navigateur ne permet pas la sauvegarde automatique.</b><p>${CHROME} Ouvrez cette page avec l'un des deux pour en profiter. Votre cahier ne se transfère pas tout seul d'un navigateur à l'autre : faites d'abord une sauvegarde ici, puis chargez-la là-bas.</p><p>Si vous restez sur ce navigateur, le bouton « Sauvegarder », en haut de chaque page, enregistre une copie dans vos téléchargements. L'appli vous le rappelle chaque semaine.</p></div>`;
-  if(DIR.h)return `<div class="tip ok"><b>${DIR.st==='ok'?'Sauvegarde automatique active':DIR.st==='ask'?'Sauvegarde automatique en pause':'Dossier introuvable'}</b><p>Dossier : « ${esc(DIR.h.name)} ». Un fichier daté par jour d'utilisation, mis à jour quelques secondes après chaque changement.</p><div class="bar" style="margin:10px 0 0">${DIR.st==='ask'?'<button class="btn sm" data-act="dirAsk">Reprendre</button>':''}<button class="btn sm" data-act="dirPick">Changer de dossier</button>${S.set.ready?'<button class="btn sm" data-act="dirStop">Arrêter</button>':''}</div></div>`;
-  return `<div class="tip"><b>Choisissez un dossier, l'appli s'occupe du reste</b><p>Une copie datée de votre cahier y sera rangée chaque jour où vous l'utilisez.</p><p>${HOWDIR}</p><p style="margin-top:10px"><button class="btn main" data-act="dirPick">Choisir le dossier</button></p></div>`};
+  if(DIR.h)return `<div class="tip ok"><b>${DIR.st==='ok'?'Sauvegarde automatique active':DIR.st==='ask'?'Sauvegarde automatique en pause':'Dossier introuvable'}</b><p>Dossier : « ${esc(DIR.h.name)} ». Il contient votre cahier, « cahier-journal.json », et une copie datée par jour d'utilisation, mis à jour quelques secondes après chaque changement.</p><p>${CLOUD} Avant d'éteindre, laissez la synchronisation se terminer.</p><div class="bar" style="margin:10px 0 0">${DIR.st==='ask'?'<button class="btn sm" data-act="dirAsk">Reprendre</button>':''}<button class="btn sm" data-act="dirPick">Changer de dossier</button>${S.set.ready?'<button class="btn sm" data-act="dirStop">Arrêter</button>':''}</div></div>`;
+  return `<div class="tip"><b>Choisissez un dossier, l'appli s'occupe du reste</b><p>Une copie datée de votre cahier y sera rangée chaque jour où vous l'utilisez.</p><p>${HOWDIR}</p><p>${CLOUD}</p><p style="margin-top:10px"><button class="btn main" data-act="dirPick">Choisir le dossier</button></p></div>`};
 let step=1,skel=true;
 function vStart(){
   const s=S.set,n=4,H=['Votre classe','Votre semaine','Vos horaires','Vos sauvegardes'];
@@ -3080,7 +3150,7 @@ function vStart(){
    ()=>`<p>Votre cahier s'enregistre tout seul dans ce navigateur. Gardez-en aussi une copie ailleurs, en cas de panne ou d'historique effacé.</p>${fDir()}${FS?`<p class="note">${CHROME.replace(/<\/?b>/g,'')} C'est le cas de celui que vous utilisez. À la prochaine ouverture, le navigateur peut redemander votre accord : un bouton vous le proposera.</p>`:''}`][step-1];
   return `<div class="start box"><ol class="steps">${H.map((t,k)=>`<li class="${k+1===step?'on':k+1<step?'ok':''}" ${k+1===step?'aria-current="step"':''}><i>${k+1}</i>${t}</li>`).join('')}</ol>
    <h2>${H[step-1]}</h2><div class="stack">${B()}</div><p class="err" id="stErr" role="alert"></p>
-   <div class="bar" style="margin:18px 0 0">${step>1?'<button class="btn" data-act="step" data-n="-1">Retour</button>':'<button class="btn" data-act="import">J\'ai déjà une sauvegarde</button>'}<span class="sp"></span><button class="btn main" data-act="step" data-n="1">${step<n?'Continuer':DIR.h||!FS?'Ouvrir mon cahier':'Plus tard, ouvrir mon cahier'}</button></div></div>`;
+   <div class="bar" style="margin:18px 0 0">${step>1?'<button class="btn" data-act="step" data-n="-1">Retour</button>':'<button class="btn" data-act="import">J\'ai déjà une sauvegarde</button>'+(FS&&!DIR.h?'<button class="btn" data-act="dirPick">Retrouver mon cahier dans un dossier</button>':'')}<span class="sp"></span><button class="btn main" data-act="step" data-n="1">${step<n?'Continuer':DIR.h||!FS?'Ouvrir mon cahier':'Plus tard, ouvrir mon cahier'}</button></div></div>`;
 }
 function vSet(){
   const s=S.set;
@@ -3172,7 +3242,7 @@ dlg.addEventListener('submit',e=>{e.preventDefault();const i=readForm();if(!i)re
 
 /* ---------- Outils ---------- */
 function toast(t,undo){const el=$('#toast');clearTimeout(toastT);el.innerHTML=`<span>${esc(t)}</span>${undo?'<button data-act="undo">Annuler</button>':''}`;el.hidden=false;toastT=setTimeout(()=>el.hidden=true,undo?9000:3200)}
-const snap=()=>{undoS=JSON.stringify(S)};
+let undoH=null,undoY=null;const snap=()=>{undoS=JSON.stringify(S);undoH=null};
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const n=norm(JSON.parse(await f.text()));if(S.set.ready&&!confirm('Remplacer le cahier actuel par cette sauvegarde ?'))return;await dirKeep();snap();S=n;lost=false;save();view='semaine';setT();render();toast('Sauvegarde chargée',true)}
   catch(_){toast("Ce fichier n'est pas une sauvegarde du cahier journal")}});
@@ -3207,7 +3277,9 @@ const A={
  cancel:tryClose,
  del:()=>{snap();const a=ctx.iso?own(ctx.iso).items:S.edt[ctx.dow];a.splice(a.findIndex(x=>x.id===ctx.id),1);save();dlg.close();render();toast('Créneau supprimé',true)},
  copy:()=>transfer(false),move:()=>transfer(true),
- undo:()=>{if(undoS){S=norm(JSON.parse(undoS));undoS=null;save();render();toast('Annulé')}},
+ keepMine:pickV('mine'),keepDir:pickV('dir'),
+ undo:async()=>{if(undoS){if(undoH){const u=undoH;undoH=null;dirReset();DIR.h=u;DIR.st='ok';syPut(undoY);try{await idb('readwrite',s=>s.put(u,'dir'))}catch(_){}}
+  S=norm(JSON.parse(undoS));undoS=null;save();render();toast('Annulé')}},
  backup,export:download,import:()=>$('#file').click(),
  dirPick,dirAsk,dirStop,dirNo:()=>{S.set.nodir=true;save();render();toast('Vous pourrez choisir un dossier dans les réglages')},
  later:()=>{S.set.later=today();save();render()},
@@ -3221,7 +3293,9 @@ const A={
   step+=n;render();scrollTo(0,0)},
  vacX:b=>{snap();S.set.vac.splice(+b.dataset.n,1);save();render();toast('Dates supprimées',true)},
  vacN:()=>{S.set.vac.push(V('Congés',today(),today()));save();render()},
- wipe:async()=>{if(confirm('Effacer tout le cahier de cet appareil ?')){await dirKeep();snap();S=fresh();step=1;save();render();scrollTo(0,0);toast('Cahier effacé',true)}},
+ wipe:async()=>{if(confirm('Effacer tout le cahier de cet appareil ?'+(DIR.h?' Le cahier rangé dans le dossier est conservé, et cet appareil ne sera plus relié au dossier.':''))){
+  if(DIR.st==='ok')await dirSync();await dirKeep();snap();undoH=DIR.st==='ok'?DIR.h:null;undoY=syGet();dirReset();DIR.h=null;DIR.st='none';try{await idb('readwrite',s=>s.delete('dir'))}catch(_){}
+  S=fresh();step=1;try{localStorage.removeItem(SYK)}catch(_){}save();render();scrollTo(0,0);toast('Cahier effacé',true)}},
  printD:()=>doPrint(pDay(cur),'Cahier journal '+cur),
  printW:()=>{const w=monday(cur);doPrint([0,1,2,3,4,5].map(n=>add(w,n)).filter(s=>items(s).length).map(pDay).join('')||'<p>Aucun créneau cette semaine.</p>','Cahier journal semaine du '+w)},
  printT:()=>doPrint(letter(),'Transmission '+tFrom),
