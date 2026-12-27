@@ -1,0 +1,4 @@
+# Sauvegardes personnelles : ne jamais publier
+*.json
+.DS_Store
+.claude/

@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mon cahier journal</title>
+<style>
+:root{
+  color-scheme:light;
+  --ink:#1f2f56; --ink2:#53617f; --paper:#fffefa; --line:#dfe6f3; --line2:#b9c5e4; --margin:#e0637a;
+  --board:#234a3d; --board2:#1b3b31; --chalk:#f6f4e8; --wood:#c98f52; --wood2:#a56f38;
+  --desk:#f3dfb8; --yellow:#ffd84d; --red:#c23a26; --blue:#2a62a6; --kraft:#f7ead3;
+  --hand:"Chalkboard SE","Chalkboard","Segoe Print","Comic Neue","Comic Sans MS",cursive;
+  --body:"Avenir Next","Segoe UI","Trebuchet MS",Verdana,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:16px/1.45 var(--body);color:var(--ink);background:var(--desk);
+  background-image:repeating-linear-gradient(91deg,#0000 0 118px,#a56f3822 118px 120px),repeating-linear-gradient(89.6deg,#0000 0 21px,#c98f5214 21px 23px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #ff9d2e;outline-offset:2px;border-radius:6px}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:18px 18px 60px}
+
+/* Tableau noir */
+.board{position:relative;background:radial-gradient(120% 160% at 20% 10%,#2e5c4c,var(--board) 55%,var(--board2));color:var(--chalk);
+  border:12px solid var(--wood);border-bottom-width:16px;border-radius:10px;padding:20px 26px 24px;min-height:150px;
+  box-shadow:0 1px 0 #ffffff66 inset,0 0 0 2px var(--wood2),0 10px 18px #6b451f40;display:flex;gap:20px;align-items:center}
+.board .txt{flex:1;min-width:0}
+.board .small{font-family:var(--hand);font-size:16px;color:#d9e6cf}
+.board h1{font:400 clamp(27px,4.4vw,46px)/1.15 var(--hand);text-wrap:balance}
+.board h1::first-letter{text-transform:uppercase}
+.board .sub{font-family:var(--hand);color:#ffe28a;font-size:18px;margin-top:4px}
+.board svg{width:118px;height:104px;flex:none;stroke:#f6f4e8;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
+.chalks{position:absolute;right:46px;bottom:-14px;display:flex;gap:7px}
+.chalks i{width:34px;height:8px;border-radius:4px;background:#fff;box-shadow:0 2px 0 #0003}
+.chalks i:nth-child(2){background:#ffd84d;width:24px}.chalks i:nth-child(3){background:#f59ab5;width:29px}.chalks i:nth-child(4){background:#9fd0ff;width:18px}
+
+/* Intercalaires */
+nav{display:flex;gap:5px;margin:26px 14px 0;flex-wrap:wrap}
+nav button{border:0;border-radius:12px 12px 0 0;padding:10px 17px 9px;font-weight:600;color:#fff;background:var(--c);opacity:1;transform:translateY(5px);transition:transform .15s}
+nav button:hover{transform:translateY(2px)}
+nav button[aria-current=page]{transform:none;background:var(--paper);color:var(--ink);box-shadow:inset 0 5px 0 var(--c)}
+
+/* Cahier Seyès */
+.book{position:relative;background-color:var(--paper);border-radius:6px 14px 14px 6px;min-height:460px;padding:24px 26px 36px 84px;
+  background-image:linear-gradient(90deg,#0000 63px,var(--margin) 63px 65px,#0000 65px),
+   repeating-linear-gradient(#0000 0 31px,var(--line2) 31px 32px),repeating-linear-gradient(#0000 0 7px,var(--line) 7px 8px),
+   repeating-linear-gradient(90deg,#0000 0 31px,#dfe3f5 31px 32px);
+  box-shadow:0 1px 0 #fff inset,3px 3px 0 #fff,4px 4px 0 #d8cdb4,7px 7px 0 #fff,8px 8px 0 #d8cdb4,0 16px 26px #6b451f3d}
+.bar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:18px}
+.bar .sp{flex:1}
+.btn{border:2px solid var(--ink);background:#fff;border-radius:9px;padding:7px 13px;font-weight:600;min-height:42px}
+.btn:hover{background:#eaf1ff}
+.btn.main{background:var(--ink);color:#fff}.btn.main:hover{background:#314780}
+.btn.warn{border-color:var(--red);color:var(--red)}
+.btn.sm{min-height:34px;padding:3px 10px;font-size:14px;border-width:1.5px}
+.btn.ic{width:42px;padding:0;font-size:20px;line-height:1}
+input,select,textarea{background:#fff;border:1.5px solid #8f9cbd;border-radius:8px;padding:8px 10px;min-height:42px;max-width:100%}
+textarea{width:100%;resize:vertical;line-height:1.45}
+input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--blue);flex:none}
+h2{font:400 25px/1.25 var(--hand)}
+h3{font:400 19px/1.3 var(--hand)}
+.note{color:var(--ink2);font-size:14.5px}
+.box{background:#fffffff2;border:1.5px solid #cdd6ea;border-radius:12px;padding:14px 16px}
+.msg{background:#fff6cf;border:1.5px solid #e3c04a;border-radius:10px;padding:10px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.msg span{flex:1;min-width:220px}
+
+/* Crayon = matière */
+.pen{display:inline-flex;align-items:center;height:25px;color:#fff;background:var(--c);font-size:13px;font-weight:600;padding:0 9px 0 11px;border-radius:5px 0 0 5px;position:relative;margin-right:17px;white-space:nowrap;box-shadow:inset 0 5px 0 #ffffff2e,inset 0 -4px 0 #0000001f}
+.pen::before{content:"";position:absolute;left:100%;top:0;border:solid transparent;border-width:12.5px 0 12.5px 17px;border-left-color:#eac692}
+.pen::after{content:"";position:absolute;left:calc(100% + 11px);top:8.5px;border:solid transparent;border-width:4px 0 4px 6px;border-left-color:var(--c)}
+
+/* Semaine */
+.week{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:14px}
+.col{background:#fffffff5;border:1.5px solid #cdd6ea;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.col.emf{background:var(--kraft);border-color:#dcc296}
+.col>header{padding:10px 12px;border-bottom:2px solid var(--margin);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.col>header button{border:0;background:none;padding:2px 4px;font:400 20px/1.2 var(--hand);text-align:left;text-decoration:underline;text-decoration-color:#0000;text-underline-offset:4px}
+.col>header button:hover{text-decoration-color:var(--ink)}
+.col.today>header{background:var(--yellow)}
+.badge{font-size:12.5px;font-weight:700;border-radius:20px;padding:2px 9px;background:#dfe9fa;color:#1d4a85;white-space:nowrap}
+.badge.emf{background:#6a4a1c;color:#fff}
+.mini{display:grid;grid-template-columns:44px 1fr auto;gap:3px 7px;width:100%;text-align:left;border:0;border-left:6px solid var(--c);border-bottom:1px solid #e4e8f2;background:none;padding:7px 9px 7px 8px;font-size:14.5px;line-height:1.3}
+.mini:hover{background:#ffd84d3d}
+.mini time{font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums;padding-top:1px}
+.mini b{font-weight:600;overflow-wrap:anywhere}
+.mini small{grid-column:2/4;color:var(--ink2);font-size:12.5px}
+.mini.pause{border-left-color:#c9cedb;padding-block:3px;color:var(--ink2);background:repeating-linear-gradient(135deg,#0000 0 6px,#53617f12 6px 9px)}
+.mini.pause b{font-weight:400}
+.star{color:#a87400;font-size:17px;line-height:1}
+.empty{padding:20px 14px;color:var(--ink2)}
+.under{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px}
+.postits{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}
+.postit{background:#fff09a;width:178px;min-height:128px;padding:8px;box-shadow:2px 5px 9px #0002;display:flex;flex-direction:column}
+.postit:nth-child(3n+2){background:#ffd3e0}.postit:nth-child(3n){background:#cdeffc}
+.postit textarea{flex:1;border:0;background:none;padding:4px;font:16px/1.35 var(--hand);min-height:88px}
+.postit button{align-self:flex-end;border:0;background:none;font-size:13.5px;text-decoration:underline;padding:4px}
+
+/* Jour */
+.day{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px}
+.row{position:relative;margin-bottom:12px;background:#fffffff7;border:1.5px solid #cdd6ea;border-left:7px solid var(--c);border-radius:4px 12px 12px 4px;padding:11px 14px}
+.row .h{position:absolute;left:-84px;width:62px;text-align:right;top:9px;font-variant-numeric:tabular-nums;font-size:14px;font-weight:700;line-height:1.3;background:var(--paper);padding:2px 5px;border-radius:6px}
+.row .h small{display:block;font-weight:400;color:var(--ink2);font-size:12.5px}
+.row .top{display:flex;flex-wrap:wrap;gap:6px 9px;align-items:center}
+.row .title{font:400 20px/1.25 var(--hand);border:0;background:none;padding:0;text-align:left;overflow-wrap:anywhere}
+.row .title:hover{text-decoration:underline;text-underline-offset:4px}
+.row .acts{margin-left:auto;display:flex;gap:6px;align-items:center}
+.row.pause{padding-block:5px;border-color:#d8dce6;background:repeating-linear-gradient(135deg,#fff 0 8px,#eef0f6 8px 12px)}
+.row.pause .title{font:15px var(--body)}
+.txtb{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.lab{font-weight:700;font-size:13.5px;color:var(--ink2)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:9px}
+.lvl{border-radius:9px;padding:8px 11px;background:#e9f2ff;white-space:pre-wrap;overflow-wrap:anywhere}
+.lvl.b{background:#fdeee4}
+.lvl b{display:block;font:400 16px var(--hand)}
+.stamp{border:2px dashed #8f9cbd;background:#fff;border-radius:8px;padding:3px 10px;font-size:14px;min-height:34px;color:var(--ink2)}
+.stamp[aria-pressed=true]{border:3px double var(--red);color:var(--red);font:400 16px var(--hand);transform:rotate(-5deg);background:#fff5f2}
+.noon{margin:4px 0 16px;text-align:center;font:400 17px var(--hand);color:#6f5200;background:#fff3c4;border-radius:20px;padding:4px}
+aside{display:flex;flex-direction:column;gap:14px}
+.hw{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed #cdd6ea}
+.hw div{flex:1;overflow-wrap:anywhere}
+.x{border:0;background:none;min-width:34px;min-height:34px;font-size:18px;color:var(--red)}
+.hwf{display:grid;gap:7px;margin-top:9px}
+.hwf>*{width:100%;min-width:0}
+aside h2{margin-bottom:6px}aside textarea{display:block}
+ul{margin:6px 0 0;padding-left:20px}
+
+/* Emploi du temps */
+.grid{display:grid;grid-template-columns:52px repeat(var(--n),minmax(0,1fr));gap:0 8px;background:#fffffff2;border:1.5px solid #cdd6ea;border-radius:12px;padding:10px}
+.gh{text-align:center;padding-bottom:8px;font:400 19px var(--hand)}
+.gh .badge{font-family:var(--body);margin-left:4px}
+.gcol{position:relative;background:repeating-linear-gradient(#0000 0 calc(var(--hr) - 1px),#ccd5ea calc(var(--hr) - 1px) var(--hr));border-radius:6px;cursor:copy}
+.gt{position:relative}.gt span{position:absolute;right:4px;font-size:12.5px;color:var(--ink2);transform:translateY(-50%)}
+.slot{position:absolute;left:var(--l,0);width:var(--w,100%);border:0;border-left:6px solid var(--c);border-radius:4px 8px 8px 4px;background:color-mix(in srgb,var(--c) 17%,#fff);text-align:left;padding:1px 6px;font-size:13.5px;line-height:1.25;overflow:hidden}
+.slot:hover{box-shadow:0 0 0 2px var(--c);z-index:2}
+.slot b{font-weight:600}.slot small{color:var(--ink2)}
+.vol{display:grid;grid-template-columns:auto 1fr auto;gap:9px 12px;align-items:center;margin-top:12px}
+.track{height:14px;background:#e8ecf5;border-radius:7px;overflow:hidden}.track i{display:block;height:100%;background:var(--c)}
+
+footer{text-align:center;margin-top:26px}footer button{border:0;background:none;padding:8px 12px;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+
+/* Programmes */
+.more{padding:9px 12px}
+.lk{border:0;background:none;padding:2px 4px;font:inherit;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.emfg{max-width:var(--w)}.emfg .grid{background:var(--kraft);border-color:#dcc296}.emfg .gcol{background-color:#fffdf7}
+.prg{margin-top:8px;font-size:14.5px}.prg summary,.pk summary{cursor:pointer;font-weight:600;color:#1d4a85;padding:5px 0}
+.pd{margin-top:14px}.pd h3{margin-top:12px;color:var(--ink2)}
+.pl{list-style:none;padding:0}.pl li{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #cdd6ea}
+.pl li>span:first-child{overflow-wrap:anywhere;min-width:0}
+.ps{flex:none;border:1.5px solid #cdd6ea;background:#fff;border-radius:20px;padding:2px 10px;font-size:13px;color:var(--ink2)}
+.ps.ok{background:#e2f3e4;border-color:#2f7a40;color:#1d5a2c;font-weight:600}.ps.pl{background:#fff6cf;border-color:#c79f1e;color:#6f5200;font-weight:600}
+.pk input[type=search]{width:100%;margin:4px 0 8px}.pkl{max-height:330px;overflow:auto;border:1.5px solid #cdd6ea;border-radius:9px;padding:4px 12px;background:#fff}
+.pg2{border-bottom:1px solid #e4e8f2}.pg2 .lab{display:block;margin-top:7px}.pg2 label.ck{align-items:flex-start;padding:6px 0;font-size:15px}
+
+/* Transmission, réglages */
+.letter{max-width:800px;background:#fff;border:1.5px solid #cdd6ea;border-radius:6px;padding:24px 28px;box-shadow:3px 6px 14px #0001}
+.letter h3{margin-top:18px;border-bottom:2px solid var(--margin);padding-bottom:3px}
+.letter h4{margin:12px 0 0;font-size:15px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14.5px}
+label.f>*{font-weight:400;font-size:16px}
+label.ck{display:flex;gap:9px;align-items:center}
+.stack{display:flex;flex-direction:column;gap:18px}
+.vac{display:grid;grid-template-columns:1fr auto auto auto;gap:7px;margin-top:7px}
+
+dialog{border:0;border-radius:14px;padding:0;width:min(780px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#1b3b31b0}
+dialog form{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+dialog .dh{background:var(--board);color:var(--chalk);padding:13px 20px;border-bottom:7px solid var(--wood)}
+dialog .db{padding:18px 20px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+dialog .df{padding:12px 20px;border-top:1.5px solid #dfe4f0;display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.err{color:var(--red);font-weight:600}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:11px 18px;display:flex;gap:14px;align-items:center;z-index:9;box-shadow:0 8px 24px #0005;max-width:calc(100vw - 24px)}
+#toast button{background:var(--yellow);color:var(--ink);border:0;border-radius:8px;padding:6px 12px;font-weight:700}
+#print{display:none}
+
+@media(max-width:980px){.week{grid-template-columns:repeat(2,minmax(0,1fr))}.day{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){
+  .wrap{padding:8px 8px 50px}.board{padding:14px 16px;border-width:8px;min-height:0}.board svg{display:none}
+  nav{margin:20px 4px 0;gap:3px}nav button{padding:9px 10px;font-size:14px;border-radius:9px;transform:none}
+  .book{padding:18px 12px 30px;background-image:repeating-linear-gradient(#0000 0 31px,var(--line2) 31px 32px),repeating-linear-gradient(#0000 0 7px,var(--line) 7px 8px)}
+  .week,.under,.two{grid-template-columns:minmax(0,1fr)}
+  .row .h{position:static;width:auto;text-align:left;display:block;padding:0}.row .h small{display:inline;margin-left:6px}
+  .grid{overflow-x:auto;grid-template-columns:44px repeat(var(--n),minmax(120px,1fr))}.vac{grid-template-columns:minmax(0,1fr) 40px;border-bottom:1px dashed #cdd6ea;padding-bottom:8px}.vac input{width:100%;min-width:0}.vac input[type=date]{grid-column:1}.vac .x{grid-column:2;grid-row:1}
+  .letter{padding:16px}.pl li{flex-direction:column;gap:5px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;font-size:10.5pt}
+  .wrap,dialog,#toast{display:none!important}
+  #print{display:block}
+  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  #print h1{font:400 20pt var(--hand);border-bottom:2px solid var(--margin);padding-bottom:4px;margin-bottom:10px}
+  #print h1::first-letter{text-transform:uppercase}
+  #print section+section.pg{break-before:page}
+  #print table{width:100%;border-collapse:collapse}
+  #print td{border:1px solid #aeb9d3;padding:5px 7px;vertical-align:top}
+  #print td.t{width:52px;font-weight:700;border-left:6px solid var(--c);font-variant-numeric:tabular-nums}
+  #print tr{break-inside:avoid}
+  #print tr.pause td{background:#f0f2f7;padding-block:2px}
+  #print .two{gap:6px;margin-top:4px}#print .lvl{padding:4px 7px}#print .lvl b{font-size:11pt}
+  #print .txtb{margin-top:3px}#print .prg{margin-top:4px;font-size:9pt}#print .prg ul{margin-top:1px}
+  #print .bil{border:1.5px solid #aeb9d3;border-radius:8px;padding:7px 10px;margin-top:9px;min-height:62px;break-inside:avoid;white-space:pre-wrap}
+  #print .letter{border:0;box-shadow:none;padding:0;max-width:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="board"><div class="txt" id="board"></div><div id="deco" aria-hidden="true"></div><div class="chalks" aria-hidden="true"><i></i><i></i><i></i><i></i></div></header>
+  <nav id="nav" aria-label="Rubriques"></nav>
+  <main class="book" id="main"></main>
+  <footer><button data-act="view" data-v="about">À propos et données personnelles</button></footer>
+</div>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div id="print"></div>
+<script>
+'use strict';
+const KEY='cahier-journal-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+/* ---------- Référentiels ---------- */
+// h : volume hebdomadaire de référence du cycle 2, en minutes
+const MAT={
+ 'Français':{c:'#2a62a6',h:600},
+ 'Mathématiques':{c:'#c23a26',h:300},
+ 'Questionner le monde':{c:'#2f7a40',g:'qm'},
+ 'EMC':{c:'#7d5c2c',g:'qm'},
+ 'Anglais':{c:'#7d4696',h:90},
+ 'EPS':{c:'#b8620a',h:180},
+ 'Arts plastiques':{c:'#b93a73',g:'art'},
+ 'Éducation musicale':{c:'#177a7a',g:'art'},
+ 'Autre':{c:'#5b6579'}
+};
+// Programmes officiels en vigueur en 2026-2027 pour le CE1 et le CE2. « = » matière et niveau, « > » domaine et sous-domaine
+const B='https://www.education.gouv.fr/sites/default/files/document/',C2020=['Programme du cycle 2, BO n° 31 du 30 juillet 2020','https://cache.media.education.gouv.fr/file/31/88/5/ensel714_annexe1_1312885.pdf'];
+const REF={'Français':['Programme de français du cycle 2, BO n° 41 du 31 octobre 2024',B+'Annexe%203%20%E2%80%93%20Programme%20de%20fran%C3%A7ais%20du%20cycle%202-403818.pdf'],
+ 'Mathématiques':['Programme de mathématiques du cycle 2, BO n° 41 du 31 octobre 2024',B+'Annexe%204%20%E2%80%93%20Programme%20de%20math%C3%A9matiques%20du%20cycle%202-403821.pdf'],
+ 'EMC':["Programme d'enseignement moral et civique, BO n° 24 du 13 juin 2024",B+'Annexe%20%E2%80%94%20Programme%20d%E2%80%99enseignement%20moral%20et%20civique%20du%20cours%20pr%C3%A9paratoire%20%C3%A0%20la%20classe%20terminale%20des%20voies%20g%C3%A9n%C3%A9rale%2C%20technologique%20et%20professionnelle%20et%20des%20classes%20pr%C3%A9parant%20au%20CAP-402159.pdf']};
+const PROG=[];{let n,m,d,u;for(const l of `
+=Français|CE1
+>Lecture|Identifier les mots
+Automatiser le décodage des correspondances graphophonémiques (CGP) apprises au CP.
+Décoder toutes les CGP y compris les plus complexes.
+Avoir mémorisé l’ensemble des CGP dans tous les types d’écriture, en particulier celles des sons proches (en encodage et décodage).
+Identifier directement l’ensemble des mots courants et déchiffrer avec exactitude les mots nouveaux dont le décodage n’a pas encore été automatisé.
+>Lecture|Lire à voix haute
+Lire un texte adapté à son niveau de lecture avec une vitesse de 70 mots par minute.
+Lire des textes narratifs, documentaires et prescriptifs en respectant tous les signes de ponctuation et les groupes de souffle.
+Lire de manière expressive.
+>Lecture|Comprendre un texte
+Dégager le sens global d’un texte lu, de façon autonome, à la suite d’une séance dédiée à la compréhension.
+Développer des stratégies pour élucider le sens des mots et des expressions inconnus.
+Se repérer dans la chaine anaphorique (qui relie un nom à sa ou ses reprise(s) pronominale(s) ou à d’autres noms de sens équivalent) et s’appuyer sur le sens du texte pour résoudre des ambigüités.
+Comprendre ce qui est implicite dans le texte (inférences) dans des cas simples.
+Justifier ses réponses par un retour au texte.
+Lire et comprendre en autonomie un texte narratif, informatif ou prescriptif d’une quinzaine de lignes.
+>Lecture|Devenir lecteur
+Lire 5 à 10 œuvres complètes et variées issues du patrimoine et de la littérature de jeunesse (albums, romans, contes, fables, poèmes, pièces de théâtre et documentaires).
+Se familiariser aux différents genres et types de textes.
+Faire preuve d’initiative dans ses lectures personnelles en empruntant des livres en fonction de ses gouts.
+Relier ses lectures à son expérience personnelle, être en mesure d’établir des liens entre ses différentes lectures (mise en réseau).
+>Écriture|Écriture cursive
+Mémoriser le tracé normé et la transcription de toutes les lettres minuscules scriptes en lettres minuscules cursives.
+Reconnaitre les lettres dans les quatre écritures : minuscules (scripte et cursive), majuscules (scripte ou cursive).
+Apprendre le tracé normé des lettres majuscules cursives par familles de gestes.
+>Écriture|Écrire sous dictée
+Orthographier correctement les mots fréquents, réguliers puis irréguliers.
+Réaliser des accords en genre et en nombre dans le groupe nominal (article, nom, adjectif) et dans le groupe verbal (marque de pluriel des verbes = nt).
+>Écriture|Copier
+Automatiser le geste d’écriture cursive par la copie de textes en temps limité.
+Acquérir des stratégies de copie et en mesurer l’efficacité.
+Copier quatre à cinq phrases courtes.
+Copier cinq ou six lignes sans erreur.
+Recopier sans effort une dizaine de lignes en respectant la ponctuation et la mise en page.
+>Écriture|Produire des écrits
+Rédiger une phrase simple à partir d’une phrase prototypique, en changeant un puis plusieurs mots.
+Écrire un texte court de une à trois phrases.
+Insérer des connecteurs pour rendre cohérent l’enchainement de plusieurs phrases.
+Retravailler un texte (issu de lecture et/ou d’écriture) en fonction d’une ou deux contraintes d’écriture.
+Continuer à acquérir une méthodologie de production écrite : planification, mise en mots avec vigilance orthographique, révision après retours immédiats du professeur.
+Écrire un texte de six ou sept phrases maximum en assurant la cohérence syntaxique et logique du texte produit.
+>Oral|Écouter pour comprendre
+Maintenir une attention active pendant quelques minutes pour repérer, mémoriser, classer ou ordonner les informations importantes entendues à l’oral.
+>Oral|Dire pour être compris
+Utiliser à l’oral l’ensemble des temps verbaux pour raconter, décrire, expliquer, comparer ou exposer.
+Utiliser les critères définis pour évaluer sa prestation ou celle des autres et progresser dans la production de différents types de discours.
+>Oral|Participer à des échanges
+Respecter le propos au cours des échanges au sein d’un groupe.
+Adapter le registre de langue utilisé (familier, courant, soutenu) à la situation de communication proposée : conversation entre pairs, dialogue avec un adulte connu, une personnalité inconnue, etc.
+>Vocabulaire|Enrichir son vocabulaire
+Enrichir les répertoires constitués au CP en y ajoutant notamment des expressions ou locutions.
+Automatiser l’utilisation de différentes formulations, associées à un même réseau, en contexte.
+S’appuyer sur la morphologie des mots pour en trouver le sens.
+Prendre l’habitude de consulter des articles de dictionnaire adapté.
+>Vocabulaire|Relations entre les mots
+Percevoir de grandes catégories et hiérarchiser les termes génériques, de base et spécifiques.
+Percevoir les niveaux de langue familier, courant et soutenu.
+Comprendre la différence entre sens propre/sens figuré.
+Trier et apparier les mots et leurs dérivés en fonction des préfixes et suffixes identifiés.
+>Vocabulaire|Réemployer
+Mobiliser les mots rencontrés en contexte en fonction des lectures et des activités conduites pour mieux parler, mieux comprendre et mieux écrire.
+Utiliser les relations établies entre les mots depuis le cycle 1 (champ lexical, classe grammaticale, morphologie, niveau de langue) pour varier et adapter son expression.
+>Vocabulaire|Mémoriser l’orthographe des mots
+Mémoriser l’orthographe des mots réguliers et irréguliers fréquemment rencontrés et du lexique le plus couramment employé.
+Tenir compte des accents.
+Classer par analogie et mémoriser les mots les plus fréquents comportant des graphèmes à prononciation variable : s prononcé –ss ou –z, c prononcé –ss ou –k, g prononcé –j ou –g.
+Être capable d’anticiper une lettre muette finale à l’aide d’un mot de la même famille : blanc/blanche, sang/sanguin, etc.
+>Grammaire et orthographe|La phrase simple
+Identifier la phrase simple, en distinguer les principaux constituants et les nommer : groupe sujet (GS), verbe et compléments sans distinguer ces derniers entre eux.
+Reconnaitre et utiliser les trois types de phrases, en lien avec la ponctuation : déclarative, interrogative et impérative.
+Reconnaitre les formes négatives et exclamatives et savoir effectuer des transformations.
+Différencier et nommer les principales classes de mots : le déterminant, le nom commun, le nom propre, l’adjectif, le verbe, le pronom personnel sujet.
+>Grammaire et orthographe|L’orthographe grammaticale
+Reconnaitre le GN (déterminant/nom/adjectif) et, en écoutant des transformations de phrases à l’oral puis en les observant à l’écrit, comprendre le lien entre le déterminant, le nom et l’adjectif dans la « chaine d’accords ».
+Identifier la relation sujet-verbe à partir de l’observation des effets des transformations liées au changement de temps et de personne dans des situations simples (groupe sujet + verbe).
+Identifier le radical et la terminaison d’un verbe du premier groupe conjugué et trouver son infinitif.
+Apprendre à conjuguer au présent, à l’imparfait, au futur puis au passé composé de l’indicatif être et avoir et les verbes du premier groupe.
+=Français|CE2
+>Lecture|Identifier les mots
+Avoir automatisé toutes les correspondances graphophonémiques (CGP).
+Lire un texte nouveau en s’appuyant sur un décodage rapide.
+Automatiser la lecture des mots.
+Repérer les lettres muettes et décoder les mots inconnus en conservant une vitesse de lecture correspondant aux objectifs de fin d’année.
+>Lecture|Lire à voix haute
+Lire un texte adapté à son niveau de lecture avec une vitesse de 90 mots par minute.
+Lire un texte en respectant l’ensemble des marques de ponctuation et les liaisons.
+Manifester sa compréhension par une lecture expressive qui respecte la structure du texte, de la phrase et le sens.
+>Lecture|Comprendre un texte
+Lire et dégager le sens d’un texte narratif, poétique, documentaire ou théâtral, lu en autonomie ou lu par un adulte en s’appuyant sur les caractéristiques de ces textes.
+Adopter une posture active par rapport au vocabulaire inconnu.
+Se repérer dans la chaine anaphorique (qui relie un nom à sa ou ses reprise(s) pronominale(s) ou à d’autres noms de sens équivalent) et s’appuyer sur le sens du texte pour résoudre des ambigüités.
+Différencier le type narratif du type informatif et prescriptif.
+Comprendre ce qui est implicite (inférences) en s’appuyant sur des indices explicites et sur ses propres connaissances.
+Revenir au texte pour identifier et comprendre les éléments complexes.
+Lire et comprendre en autonomie un texte narratif, informatif ou prescriptif d’une vingtaine de lignes.
+>Lecture|Devenir lecteur
+Lire de manière autonome 5 à 10 œuvres complètes et variées issues du patrimoine et de la littérature de jeunesse (albums, romans, contes, fables, poèmes, pièces de théâtre et documentaires).
+Relier ses lectures à son expérience personnelle, être en mesure d’établir des liens entre ses différentes lectures (mise en réseau).
+Fréquenter des lieux de lecture régulièrement et rencontrer des acteurs du livre.
+>Écriture|Écriture cursive
+Automatiser l’écriture de toutes les lettres minuscules et majuscules en cursive.
+>Écriture|Écrire sous dictée
+Orthographier correctement les mots fréquents, réguliers et irréguliers et des phrases selon les accords étudiés dans le cadre de dictées.
+>Écriture|Copier
+Copier une dizaine de lignes sans erreur en conjuguant vitesse et exactitude et en respectant les mises en page complexes.
+>Écriture|Produire des écrits
+Écrire pour transmettre un message, une émotion, une information, etc., à un destinataire.
+Rédiger quelques phrases qui permettent d’entrainer les automatismes appris en grammaire et orthographe.
+Écrire un texte d’une dizaine de lignes de différents types et relevant des différents enseignements : respecter la syntaxe, les règles orthographiques étudiées, réemployer un lexique précis et prendre en compte des contraintes d’écriture.
+Relire son texte méthodiquement.
+>Oral|Écouter pour comprendre
+Repérer, mémoriser et relier entre elles plusieurs informations importantes pour construire la cohérence d’un message entendu de plus en plus long et complexe (5 minutes maximum), en évaluant son degré de compréhension.
+>Oral|Dire pour être compris
+Mener une production orale de plus en plus longue et structurée pour raconter, expliquer, argumenter, justifier.
+Maintenir l’intérêt de son auditoire lors des différentes prestations orales.
+>Oral|Participer à des échanges
+Tenir compte de ce qui a déjà été dit lors des interventions au sein d’un groupe.
+Utiliser un registre de langue et adopter des postures adaptées aux situations proposées (jeux de rôles).
+>Vocabulaire|Enrichir son vocabulaire
+Enrichir les répertoires constitués au CP et au CE1 en y ajoutant notamment des expressions ou des locutions.
+Automatiser l’utilisation de différentes formulations, associées à un réseau, en contexte.
+Comprendre le lien sémantique entre sens propre et sens figuré dans les cas les plus fréquents.
+S’appuyer sur la morphologie des mots pour en trouver le sens.
+Consulter avec aisance des articles de dictionnaire adapté pour y vérifier le sens supposé de mots rencontrés.
+>Vocabulaire|Relations entre les mots
+Enrichir les collections constituées au début du cycle avec des mots, des expressions et des associations fréquentes.
+Percevoir de grandes catégories et hiérarchiser les termes génériques de base et spécifiques.
+Savoir utiliser les niveaux de langue (familier, courant et soutenu) en fonction des situations et des interlocuteurs.
+Se constituer un répertoire lexical personnel qui pourra forger l’autonomie visée au cycle 3.
+Trier et apparier des mots et leurs dérivés en fonction des préfixes et suffixes identifiés.
+>Vocabulaire|Réemployer
+Employer à bon escient et rigoureusement les mots étudiés, en référence à leur contexte d’emploi et leur éventuelle polysémie.
+Comprendre la différence entre sens propre/sens figuré.
+Changer de niveau de langue selon les situations.
+Automatiser la restitution des mots d’un corpus étudié (fluence verbale).
+>Vocabulaire|Mémoriser l’orthographe des mots
+Écrire correctement sous la dictée les mots réguliers et irréguliers fréquemment rencontrés.
+Tenir compte des accents.
+S’appuyer sur des critères morphologiques (radical, préfixe et suffixe) et analogiques pour orthographier correctement les mots.
+>Grammaire et orthographe|La phrase simple
+Identifier la phrase simple et reconnaitre ses principaux constituants : le groupe sujet, le verbe et les compléments sans distinguer ces derniers entre eux.
+Reconnaitre et produire les trois types de phrases : déclarative, interrogative et impérative.
+Reconnaitre et produire les formes négative et exclamative.
+Différencier et nommer les principales classes de mots : le déterminant, le nom commun, le nom propre, l’adjectif, le verbe, le pronom personnel sujet et l’adverbe.
+Utiliser la ponctuation de fin de phrase (. ! ?) et reconnaitre les marques du discours rapporté (« … »).
+>Grammaire et orthographe|L’orthographe grammaticale
+Repérer, comprendre et mettre en œuvre les marques d’accord au sein du groupe nominal.
+Identifier, dans des situations simples, la relation sujet-verbe.
+Apprendre à conjuguer au présent, à l’imparfait, au futur et au passé composé de l’indicatif être et avoir, les verbes du premier groupe et les verbes irréguliers du 3e groupe (faire, aller, dire, venir, pouvoir, voir, vouloir, prendre).
+Identifier le radical et la terminaison d’un verbe conjugué au programme et trouver son infinitif.
+=Mathématiques|CE1
+>Nombres et calcul|Les nombres entiers jusqu’à 1 000
+Dénombrer des collections en les organisant.
+Construire des collections de cardinal donné.
+Connaitre et utiliser la relation entre unités et dizaines, entre dizaines et centaines, entre unités et centaines.
+Connaitre la suite écrite et la suite orale des nombres jusqu’à mille.
+Connaitre et utiliser diverses représentations d’un nombre et passer de l’une à l’autre.
+Connaitre la valeur des chiffres en fonction de leur position dans un nombre.
+Comparer, encadrer, intercaler des nombres entiers en utilisant les symboles (=, <, >).
+Ordonner des nombres dans l’ordre croissant ou décroissant.
+Comprendre et savoir utiliser les expressions « égal à », « supérieur à », « inférieur à », « compris entre … et … ».
+Savoir placer des nombres sur une demi-droite graduée.
+Connaitre les nombres ordinaux jusqu’à cent.
+Comprendre et utiliser les nombres ordinaux.
+Repérer un rang ou une position dans une file orientée ou dans une liste d’objets ou de personnes.
+Faire le lien entre le rang d’un objet dans une liste et le nombre d’éléments qui le précèdent.
+Utiliser les nombres ordinaux dans le cadre de suite de symboles, de lettres ou de nombres.
+>Nombres et calcul|Les fractions
+Savoir interpréter, représenter, écrire et lire les fractions 1/2, 1/3, 1/4, 1/5, 1/6, 1/8 et 1/10.
+Savoir interpréter, représenter, écrire et lire des fractions inférieures ou égales à 1.
+Connaitre et utiliser les mots « dénominateur » et « numérateur ».
+Comparer des fractions ayant le même dénominateur.
+Comparer des fractions dont le numérateur est 1.
+Additionner et soustraire des fractions de même dénominateur.
+>Nombres et calcul|Les quatre opérations
+Poser et effectuer des additions et des soustractions en colonnes.
+Comprendre et utiliser le symbole « × ».
+Comprendre et savoir que la multiplication est commutative.
+Connaitre la notion de parité d’un nombre.
+>Nombres et calcul|Calcul mental
+Connaitre dans les deux sens les tables d’addition.
+Connaitre dans les deux sens les tables de multiplication.
+Connaitre des faits multiplicatifs usuels.
+Ajouter ou soustraire un nombre entier de dizaines à un nombre.
+Ajouter ou soustraire un nombre entier de centaines à un nombre.
+Multiplier par 10 un nombre inférieur à 100.
+Ajouter 9, 19 ou 29 à un nombre.
+Soustraire 9 à un nombre.
+Soustraire un nombre inférieur à 9 à un nombre.
+Déterminer la moitié d’un nombre pair.
+Calculer le produit d’un nombre compris entre 11 et 19 par un nombre inférieur à 10 en décomposant le plus grand des deux facteurs en la somme de deux nombres (propriété de distributivité de la multiplication par rapport à l’addition).
+>Résolution de problèmes|Problèmes arithmétiques
+Résoudre des problèmes additifs en une étape de type parties-tout.
+Résoudre des problèmes additifs de comparaison en une étape.
+Résoudre des problèmes additifs en deux étapes.
+Résoudre des problèmes multiplicatifs en une étape.
+Résoudre des problèmes mixtes en deux étapes (une étape additive et une étape multiplicative).
+>Grandeurs et mesures|Les longueurs
+Connaitre et utiliser les unités mètre, centimètre, kilomètre et les symboles associés (m, cm et km).
+Choisir l’unité la mieux adaptée pour exprimer une longueur.
+Connaitre les relations entre les unités de longueur usuelles.
+Savoir mesurer la longueur d’un segment en utilisant une règle graduée.
+Comparer des longueurs.
+Connaitre quelques longueurs de référence.
+Estimer la longueur d’un objet du quotidien.
+>Grandeurs et mesures|Les masses
+Savoir identifier l’objet le plus léger (ou le plus lourd) parmi deux ou trois objets de volumes proches en les soupesant ou en utilisant une balance pour les peser.
+Connaitre et utiliser les unités gramme et kilogramme et les symboles associés (g, kg).
+Savoir que 1 kg est égal à 1 000 g.
+Comparer des masses.
+Disposer de quelques masses de référence.
+Estimer la masse d’objets du quotidien en gramme ou en kilogramme.
+>Grandeurs et mesures|La monnaie
+Connaitre le lien entre les euros et les centimes.
+Comparer les valeurs en euro de deux ensembles constitués de pièces et de billets.
+Déterminer la valeur en euro et centime d’euro d’un ensemble constitué de pièces et de billets.
+Constituer avec des euros et des centimes d’euro une somme d’argent d’une valeur donnée.
+Simuler des achats en manipulant des pièces et des billets fictifs. Rendre la monnaie.
+Connaitre le sens de l’écriture à virgule d’une somme d’argent.
+>Grandeurs et mesures|Le temps et les durées
+Lire l’heure sur une horloge à aiguilles (lorsque l’heure est donnée en heures entières, en heures et demi-heure ou en heures et quarts d’heure).
+Positionner les aiguilles d’une horloge correspondant à une heure donnée en heures entières, en heures et demi-heure ou en heures et quart d’heure.
+Connaitre, utiliser et distinguer les heures du matin et celles de l’après-midi.
+Connaitre les unités de mesure de durée, heure et minute, et les symboles associés (h et min).
+Comparer et mesurer des durées écoulées entre deux instants affichés sur une horloge (pour des intervalles de temps situés dans une même journée, avec des heures données en heures entières, en heures et demi-heure ou en heures et quarts d’heure).
+>Espace et géométrie|Les solides
+Reconnaitre les solides usuels suivants : cube, boule, cône, pyramide, cylindre, pavé.
+Nommer un cube, une boule, un pavé, un cône ou une pyramide.
+Décrire un cube, un pavé ou une pyramide en utilisant les termes « face », « sommet » et « arête ».
+Connaitre le nombre et la nature des faces d’un cube ou d’un pavé.
+Construire un cube, un pavé droit ou une pyramide.
+>Espace et géométrie|La géométrie plane
+Utiliser le vocabulaire géométrique approprié.
+Reconnaitre, nommer et décrire un cercle, un carré, un rectangle, un triangle, un triangle rectangle en utilisant le vocabulaire approprié.
+Connaitre les propriétés des angles et des égalités de longueur pour les carrés et les rectangles.
+Reproduire ou construire un carré, un rectangle, un triangle, un triangle rectangle et un cercle ou un assemblage de ces figures.
+Utiliser la règle pour vérifier des alignements et l’équerre pour vérifier qu’un angle est droit.
+Utiliser la règle graduée, l’équerre et le compas comme instruments de tracé.
+Connaitre et utiliser le code pour les angles droits.
+>Espace et géométrie|Le repérage dans l’espace
+Connaitre et utiliser le vocabulaire lié aux positions relatives.
+Situer des personnes ou des objets les uns par rapport aux autres ou par rapport à d’autres repères dans un espace familier.
+Construire et utiliser des représentations d’un espace familier pour localiser, mémoriser ou communiquer un emplacement.
+Construire des assemblages de cubes et de pavés.
+Comprendre, utiliser et produire une suite d’instructions qui codent un déplacement en utilisant un vocabulaire spatial précis.
+>Organisation et gestion de données|Tableaux et diagrammes
+Produire un tableau ou un diagramme en barres pour présenter des données recueillies.
+Lire et interpréter les données d’un diagramme en barres.
+Lire et interpréter les données d’un tableau à double entrée.
+=Mathématiques|CE2
+>Nombres et calcul|Les nombres entiers jusqu’à 10 000
+Dénombrer des collections.
+Construire des collections de cardinal donné.
+Connaitre et utiliser les relations entre les unités de numération.
+Connaitre la suite écrite et la suite orale des nombres jusqu’à dix-mille.
+Connaitre et utiliser diverses représentations d’un nombre et passer de l’une à l’autre.
+Connaitre la valeur des chiffres en fonction de leur position dans un nombre.
+Comparer, encadrer, intercaler des nombres entiers en utilisant les symboles (=, <, >).
+Ordonner des nombres dans l’ordre croissant ou décroissant.
+Comprendre et savoir utiliser les expressions « égal à », « supérieur à », « inférieur à », « compris entre … et … ».
+Savoir placer des nombres sur une demi-droite graduée.
+>Nombres et calcul|Les fractions
+Savoir établir des égalités de fractions inférieures ou égales à 1.
+Partager une unité de longueur en fractions d’unité et mesurer des longueurs non entières par rapport à cette unité.
+Comparer des fractions inférieures à 1.
+Additionner et soustraire des fractions.
+>Nombres et calcul|Les quatre opérations
+Comprendre et utiliser les mots « terme », « somme » et « différence ».
+Poser et effectuer des additions et des soustractions en colonnes.
+Comprendre et utiliser les mots « facteur », « produit » et « multiple ».
+Comprendre le sens de la division et utiliser le symbole « ÷ ».
+Poser et effectuer des multiplications d’un nombre à deux ou trois chiffres par un nombre à un ou deux chiffres.
+>Nombres et calcul|Calcul mental
+Connaitre dans les deux sens les tables d’addition.
+Connaitre dans les deux sens les tables de multiplication.
+Connaitre des faits multiplicatifs usuels.
+Multiplier un nombre entier par 10 ou 100.
+Ajouter 8, 9, 18, 19, 28, 29, 38 ou 39 à un nombre.
+Soustraire 9, 19, 29 ou 39 à un nombre.
+Multiplier un nombre entier par 4 ou par 8.
+Multiplier un nombre inférieur à 10 par un nombre entier de dizaines.
+Calculer le produit d’un nombre compris entre 11 et 99 par un nombre inférieur à 10 en décomposant le plus grand des deux facteurs en la somme de deux nombres (propriété de distributivité de la multiplication par rapport à l’addition).
+>Résolution de problèmes|Problèmes arithmétiques
+Résoudre des problèmes additifs en une étape de types parties-tout et comparaison.
+Résoudre des problèmes additifs en deux étapes.
+Résoudre des problèmes multiplicatifs en une étape.
+Résoudre des problèmes mixtes en deux ou trois étapes.
+Résoudre des problèmes de comparaison multiplicative en une étape.
+Résoudre des problèmes mettant en jeu des produits cartésiens.
+>Grandeurs et mesures|Les longueurs
+Connaitre et utiliser les unités mètre, décimètre, centimètre, millimètre, kilomètre et les symboles associés (m, dm, cm, mm, km).
+Connaitre les relations entre les unités de longueur.
+Choisir l’unité la mieux adaptée pour exprimer une longueur.
+Comparer des longueurs.
+Tracer un segment de longueur donnée.
+Disposer de quelques longueurs de référence.
+Estimer la longueur d’un objet ou une distance.
+Savoir ce qu’est le périmètre d’une figure plane.
+Comparer le périmètre de plusieurs polygones sans règle graduée, en utilisant un compas.
+Déterminer le périmètre d’un polygone en utilisant une règle graduée.
+>Grandeurs et mesures|Les masses
+Connaitre et utiliser les unités gramme, kilogramme et tonne et les symboles associés (g, kg, t).
+Choisir l’unité la mieux adaptée pour exprimer une masse.
+Connaitre les relations entre les unités de masse usuelles.
+Comparer des masses.
+Disposer de quelques masses de référence.
+Estimer la masse d’un objet.
+>Grandeurs et mesures|Les contenances
+Comparer les contenances de différents objets.
+Connaitre et utiliser les unités litre, décilitre et centilitre et les symboles associés (L, dL et cL).
+Savoir que 1 L est égal à 10 dL et également à 100 cL.
+>Grandeurs et mesures|La monnaie
+Simuler des achats en manipulant des pièces et des billets fictifs. Rendre la monnaie.
+Poser et effectuer des additions de montants en euro.
+Poser et effectuer des soustractions de montants en euro.
+>Grandeurs et mesures|Le temps et les durées
+Lire l’heure sur une horloge à aiguilles.
+Positionner les aiguilles d’une horloge correspondant à une heure donnée en heures entières ou en heures et minutes.
+Comparer et mesurer des durées écoulées entre deux instants affichés sur une horloge (pour des intervalles de temps situés dans une même journée).
+Résoudre des problèmes à une ou deux étapes impliquant des durées.
+>Espace et géométrie|Les solides
+Nommer un cube, une boule, un pavé, un cône, une pyramide ou un cylindre.
+Décrire un cube, un pavé ou une pyramide en utilisant les termes « face », « sommet » et « arête ».
+Connaitre le nombre et la nature des faces d’un cube ou d’un pavé.
+Connaitre la nature des faces d’une pyramide.
+Construire un cube, un pavé ou une pyramide.
+Construire un cube à partir d’un patron.
+>Espace et géométrie|La géométrie plane
+Utiliser le vocabulaire géométrique approprié.
+Reconnaitre, nommer et décrire le carré, le rectangle, le triangle, le triangle rectangle et le losange.
+Connaitre les propriétés des angles et les égalités de longueur pour les carrés, les rectangles et les losanges.
+Reproduire ou construire un carré, un rectangle, un triangle, un triangle rectangle et un cercle ou des assemblages de ces figures sur tout support (papier quadrillé ou pointé ou papier uni), avec une règle graduée, une équerre ou un compas.
+Connaitre et utiliser le codage d’un angle droit et celui qui indique que des segments ont la même longueur.
+Reconnaitre si une figure possède un ou plusieurs axes de symétrie en utilisant des pliages ou du papier calque.
+Compléter, sur une feuille quadrillée ou pointée, une figure simple pour la rendre symétrique par rapport à un axe donné.
+>Organisation et gestion de données|Tableaux et diagrammes
+Produire un tableau ou un diagramme en barres pour présenter des données recueillies.
+Lire et interpréter les données d’un tableau à double entrée ou d’un diagramme en barres.
+Résoudre des problèmes en utilisant les données d’un tableau à double entrée ou d’un diagramme en barre.
+=EMC|CE1
+>Altérité et sociabilité|Respecter les autres
+Reconnaitre et prendre en compte les émotions et les sentiments d’autrui.
+Développer sa capacité d’empathie.
+S’entraider et partager avec les autres.
+Reconnaitre la diversité comme richesse et ne pas faire des différences (sociales, physiques, culturelles, de genre) un motif de violence.
+Faire comprendre que la solidarité et l’entraide, en lien avec la notion de fraternité, permettent un renforcement de la notion d’égalité entre les personnes.
+>Règles collectives et prise d’initiative|Respecter les autres
+Connaître et appliquer les règles élémentaires de vie, de communication et d’échange en collectivité : l’idée de civilité.
+Identifier les dangers au sein des situations dans lesquelles on se trouve.
+Prendre des initiatives (faire des choix, les justifier).
+>Principes et symboles de la République|Respecter les autres
+Identifier les symboles républicains.
+Apprendre à chanter le 1er couplet et le refrain de La Marseillaise.
+Comprendre la devise « Liberté, Égalité, Fraternité ».
+Aborder le principe de la liberté de conscience.
+Savoir que le français est la langue de la République.
+=EMC|CE2
+>L’engagement pour le bien commun|Apprendre ensemble et vivre ensemble
+Sensibiliser à la notion de bien commun et amener les élèves à prendre conscience que les actions individuelles doivent tenir compte de l’intérêt collectif.
+Savoir qu’il existe des institutions et des associations au service du bien commun.
+Aborder des enjeux d’intérêt collectif : l’éducation pour tous, l’environnement, la sécurité, l’information.
+>La République et son fonctionnement|Apprendre ensemble et vivre ensemble
+Savoir qu’en France le chef de l’État est le président de la République et qu’il est élu.
+Savoir que le maire est un élu local, et le représentant de l’État dans la commune ; connaître son rôle à la tête de la collectivité (état civil, école, environnement).
+Approfondir la compréhension de la devise « Liberté, Égalité, Fraternité ».
+=Questionner le monde|Cycle 2
+>La matière|Qu’est-ce que la matière ?
+Identifier les trois états de la matière et observer des changements d’états.
+Identifier un changement d’état de l’eau dans un phénomène de la vie quotidienne.
+Comparer et mesurer la température, le volume, la masse de l’eau à l’état liquide et à l’état solide.
+Reconnaître les états de l’eau et leur manifestation dans divers phénomènes naturels.
+Mettre en œuvre des expériences simples impliquant l’eau et/ou l’air.
+>Le vivant|Caractéristiques, interactions, diversité
+Identifier ce qui est animal, végétal, minéral ou élaboré par des êtres vivants.
+Identifier les interactions des êtres vivants entre eux et avec leur milieu.
+>Le vivant|Comportements favorables à la santé
+Repérer les éléments permettant la réalisation d’un mouvement corporel.
+Mesurer et observer la croissance de son corps.
+Mettre en œuvre et apprécier quelques règles d’hygiène de vie : variété alimentaire, activité physique, capacité à se relaxer et mise en relation de son âge et de ses besoins en sommeil, habitudes quotidiennes de propreté (dents, mains, corps).
+>Les objets techniques|Fonction et fonctionnement
+Observer et utiliser des objets techniques et identifier leur fonction.
+Identifier des activités de la vie quotidienne ou professionnelle faisant appel à des outils et objets techniques.
+>Les objets techniques|Objets et circuits électriques
+Réaliser des objets techniques par association d’éléments existants en suivant un schéma de montage.
+Identifier les propriétés de la matière vis-à-vis du courant électrique.
+Différencier des objets selon qu’ils sont alimentés avec des piles ou avec le courant du secteur.
+>Les objets techniques|Environnement numérique
+Décrire l’architecture simple d’un dispositif informatique.
+Avoir acquis une familiarisation suffisante avec le traitement de texte et en faire un usage rationnel (en lien avec le français).
+>Se situer dans l’espace|Se repérer et représenter
+Se repérer dans son environnement proche.
+Situer des objets ou des personnes les uns par rapport aux autres ou par rapport à d’autres repères.
+Produire des représentations des espaces familiers (les espaces scolaires extérieurs proches, le village, le quartier) et moins familiers (vécus lors de sorties).
+Lire des plans, se repérer sur des cartes.
+>Se situer dans l’espace|Situer un lieu
+Identifier des représentations globales de la Terre et du monde.
+Situer les espaces étudiés sur une carte ou un globe.
+Repérer la position de sa région, de la France, de l’Europe et des autres continents.
+Savoir que la Terre fait partie d’un univers très vaste composé de différents types d’astres.
+>Se situer dans le temps|Se repérer et mesurer
+Identifier les rythmes cycliques du temps.
+Lire l’heure et les dates.
+Comparer, estimer, mesurer des durées.
+Situer des événements les uns par rapport aux autres.
+>Se situer dans le temps|Le temps long
+Prendre conscience que le temps qui passe est irréversible.
+Repérer des périodes de l'histoire du monde occidental et de la France en particulier, quelques grandes dates et personnages clés.
+>Explorer les organisations du monde|Modes de vie
+Comparer des modes de vie (alimentation, habitat, vêtements, outils, guerre, déplacements...) à différentes époques ou de différentes cultures.
+Identifier et comprendre des interactions simples entre modes de vie et environnement à partir d‘un exemple (l’alimentation, l’habitat, le vêtement ou les déplacements).
+>Explorer les organisations du monde|Espaces et paysages
+Découvrir le quartier, le village, la ville : ses principaux espaces et ses principales fonctions.
+Reconnaître différents paysages : les littoraux, les massifs montagneux, les campagnes, les villes, les déserts, etc.
+=Anglais|Cycle 2
+>Comprendre l’oral|
+Comprendre les consignes de classe.
+Utiliser quelques mots familiers et quelques expressions très courantes.
+Suivre le fil d’une histoire très courte.
+Suivre des instructions courtes et simples.
+>S'exprimer oralement en continu|
+Reproduire un modèle oral.
+Utiliser des expressions courtes ou phrases proches des modèles rencontrés lors des apprentissages pour se décrire.
+Lire à haute voix de manière expressive un texte bref.
+Raconter une histoire courte à partir d’images ou de modèles déjà rencontrés.
+>Prendre part à une conversation|
+Saluer.
+Se présenter.
+Demander à quelqu’un de ses nouvelles et réagir, donner de ses nouvelles.
+Formuler des souhaits basiques.
+Utiliser des formules de politesse.
+Répondre à des questions sur des sujets familiers.
+Épeler des mots et des noms familiers.
+=EPS|Cycle 2
+>Produire une performance optimale, mesurable à une échéance donnée|Activités athlétiques
+Transformer sa motricité spontanée pour maîtriser les actions motrices ; courir, sauter, lancer.
+Utiliser sa main d’adresse et son pied d’appel et construire une adresse gestuelle et corporelle bilatérale.
+Mobiliser de façon optimale ses ressources pour produire des efforts à des intensités variables.
+Pendant l’action, prendre des repères extérieurs à son corps pour percevoir : espace, temps, durée et effort.
+Respecter les règles de sécurité édictées par le professeur.
+>Adapter ses déplacements à des environnements variés|Natation, roule et glisse, orientation, escalade
+Transformer sa motricité spontanée pour maîtriser les actions motrices.
+S’engager sans appréhension pour se déplacer dans différents environnements.
+Lire le milieu et adapter ses déplacements à ses contraintes.
+Respecter les règles essentielles de sécurité.
+Reconnaître une situation à risque.
+>S’exprimer devant les autres par une prestation artistique et/ou acrobatique|Danse, gymnastique, cirque
+S’exposer aux autres : s’engager avec facilité dans des situations d’expression personnelle sans crainte de se montrer.
+Exploiter le pouvoir expressif du corps en transformant sa motricité et en construisant un répertoire d’actions nouvelles à visée esthétique.
+S’engager en sécurité dans des situations acrobatiques en construisant de nouveaux pouvoirs moteurs.
+Synchroniser ses actions avec celles de partenaires.
+>Conduire et maîtriser un affrontement collectif ou interindividuel|Jeux collectifs, lutte, raquettes
+Rechercher le gain du jeu, de la rencontre.
+Comprendre le but du jeu et orienter ses actions vers la cible.
+Accepter l’opposition et la coopération.
+S’adapter aux actions d’un adversaire.
+Coordonner des actions motrices simples.
+S’informer, prendre des repères pour agir seul ou avec les autres.
+Respecter les règles essentielles de jeu et de sécurité.
+=Arts plastiques|Cycle 2
+>La représentation du monde|
+Utiliser le dessin dans toute sa diversité comme moyen d’expression.
+Employer divers outils, dont ceux numériques, pour représenter.
+Prendre en compte l’influence des outils, supports, matériaux, gestes sur la représentation en deux et en trois dimensions.
+Connaître diverses formes artistiques de représentation du monde : œuvres contemporaines et du passé, occidentales et extra occidentales.
+>L’expression des émotions|
+Exprimer sa sensibilité et son imagination en s’emparant des éléments du langage plastique.
+Expérimenter les effets des couleurs, des matériaux, des supports… en explorant l’organisation et la composition plastiques.
+Exprimer ses émotions et sa sensibilité en confrontant sa perception à celle d’autres élèves.
+>La narration et le témoignage par les images|
+Réaliser des productions plastiques pour raconter, témoigner.
+Transformer ou restructurer des images ou des objets.
+Articuler le texte et l’image à des fins d’illustration, de création.
+=Éducation musicale|Cycle 2
+>Chanter|
+Reproduire un modèle mélodique, rythmique.
+Chanter une mélodie simple avec une intonation juste.
+Chanter une comptine, un chant par imitation.
+Interpréter un chant avec expressivité (phrasé, articulation du texte) en respectant ses phrases musicales.
+Mobiliser son corps pour interpréter.
+>Écouter, comparer|
+Décrire et comparer des éléments sonores ; repérer, y compris dans la nature, des sons et des suites musicales ; identifier des éléments communs et contrastés.
+Repérer une organisation simple : récurrence d’une mélodie, d’un motif rythmique, d’un thème, etc.
+Comparer des musiques et identifier des ressemblances et des différences.
+>Explorer et imaginer|
+Expérimenter les paramètres du son : intensité, hauteur, timbre, durée.
+Imaginer des représentations graphiques ou corporelles de la musique.
+Inventer une organisation simple à partir d’éléments sonores travaillés.
+>Échanger, partager|
+Exprimer ses émotions, ses sentiments et ses préférences artistiques.
+Écouter et respecter l’avis des autres et l’expression de leur sensibilité.
+Respecter les règles et les exigences d’une production musicale collective.
+`.trim().replace(/'/g,'’').split('\n')){if(l[0]==='=')[m,n]=l.slice(1).split('|');else if(l[0]==='>')[d,u]=l.slice(1).split('|');else PROG.push({n,m,d,u,t:l,k:[n,m,d,l].join('|')})}}
+const nk=x=>String(x).replace(/\s/g,'').toUpperCase(),okLv=x=>['CE1','CE2'].includes(nk(x));
+const lvs=l=>(l==='a'?[S.set.a]:l==='b'?[S.set.b]:[S.set.a,S.set.b]);
+const progFor=(m,l)=>{const L=lvs(l).filter(okLv).map(nk);return PROG.filter(p=>p.m===m&&L.length&&(p.n==='Cycle 2'||L.includes(p.n)))};
+const isComp=x=>typeof x==='string'&&x.length<900&&x.split('|').length===4;
+const EMF={visite:['Visite','#2a62a6'],entretien:['Entretien','#7d4696'],formation:['Formation','#2f7a40'],reunion:['Réunion','#b8620a'],preparation:['Préparation','#177a7a'],autre:['Autre','#5b6579'],pause:['Pause','#c9cedb']};
+const KIND={seance:'Séance',rituel:'Rituel',pause:'Pause ou récréation'};
+const VOL=[['Français',['Français'],600],['Mathématiques',['Mathématiques'],300],['Questionner le monde et EMC',['Questionner le monde','EMC'],150],['Anglais',['Anglais'],90],['EPS',['EPS'],180],['Arts et musique',['Arts plastiques','Éducation musicale'],120]];
+// Calendrier officiel 2026-2027 : premier et dernier jour sans classe
+const V=(l,a,b)=>({label:l,from:a,to:b});
+const COMMUN=[V('Vacances de la Toussaint','2026-10-17','2026-11-01'),V('Vacances de Noël','2026-12-19','2027-01-03')];
+const FIN=[V("Pont de l'Ascension",'2027-05-07','2027-05-07'),V("Vacances d'été",'2027-07-03','2027-08-31')];
+const ZONES={
+ A:[...COMMUN,V("Vacances d'hiver",'2027-02-13','2027-02-28'),V('Vacances de printemps','2027-04-10','2027-04-25'),...FIN],
+ B:[...COMMUN,V("Vacances d'hiver",'2027-02-20','2027-03-07'),V('Vacances de printemps','2027-04-17','2027-05-02'),...FIN],
+ C:[...COMMUN,V("Vacances d'hiver",'2027-02-06','2027-02-21'),V('Vacances de printemps','2027-04-03','2027-04-18'),...FIN]
+};
+
+/* ---------- Dates ---------- */
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const D=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)};
+const dow=s=>D(s).getDay();
+const monday=s=>add(s,-((dow(s)+6)%7));
+const nb=d=>d===1?'1er':d;
+const long=s=>{const d=D(s);return `${JOURS[d.getDay()]} ${nb(d.getDate())} ${MOIS[d.getMonth()]} ${d.getFullYear()}`};
+const short=s=>{const d=D(s);return `${JOURS[d.getDay()].slice(0,3)}. ${d.getDate()}/${String(d.getMonth()+1).padStart(2,'0')}`};
+const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(D(s))===s;
+const min=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};
+const hm=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+const h=t=>t.replace(/^0/,'').replace(':','h');
+const dur=m=>m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+String(m%60).padStart(2,'0'):''}`;
+function ferie(s){
+  const y=+s.slice(0,4),f={'01-01':"Jour de l'An",'05-01':'Fête du Travail','05-08':'Victoire 1945','07-14':'Fête nationale','08-15':'Assomption','11-01':'Toussaint','11-11':'Armistice 1918','12-25':'Noël'}[s.slice(5)];
+  if(f)return f;
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,g=Math.floor((8*b+13)/25),i=(19*a+b-d-g+15)%30,k=Math.floor(c/4),l=(32+2*e+2*k-i-c%4)%7,m=Math.floor((a+11*i+22*l)/451),n=i+l-7*m+114;
+  const p=iso(new Date(y,Math.floor(n/31)-1,n%31+1));
+  return {[add(p,1)]:'Lundi de Pâques',[add(p,39)]:'Ascension',[add(p,50)]:'Lundi de Pentecôte'}[s]||null;
+}
+const closed=s=>{const v=S.set.vac.find(v=>s>=v.from&&s<=v.to);return v?v.label:ferie(s)};
+function periode(s){
+  if(closed(s))return closed(s);
+  const y=+s.slice(0,4)-(+s.slice(5,7)<9?1:0),deb=`${y}-09-01`;
+  const big=S.set.vac.filter(v=>v.from>=deb&&v.from<`${y+1}-09-01`&&add(v.from,7)<v.to).sort((a,b)=>a.from<b.from?-1:1);
+  if(big.length<4)return '';
+  const past=big.filter(v=>v.to<s),st=past.length?add(past.at(-1).to,1):deb;
+  return `Période ${past.length+1}, semaine ${Math.round((D(monday(s))-D(monday(st)))/6048e5)+1}`;
+}
+
+/* ---------- Données ---------- */
+const S_=(start,end,title,subject,domain,x={})=>({id:uid(),kind:'seance',start,end,title,subject,domain,lv:'both',...x});
+const P_=(start,end,title='Récréation')=>({id:uid(),kind:'pause',start,end,title});
+const R_=(start,end,title,x={})=>({id:uid(),kind:'rituel',start,end,title,subject:'Autre',lv:'both',...x});
+function fresh(){return{app:'cahier-journal',v:1,
+ set:{zone:'B',a:'CE1',b:'CE2',types:{1:'emf',2:'emf',3:'off',4:'classe',5:'classe',6:'off'},hours:['08:40','12:00','13:20','16:10'],vac:structuredClone(ZONES.B),backup:''},
+ edt:{
+  1:[],
+  2:[],
+  3:[],
+  4:[R_('08:40','08:50','Accueil'),R_('08:50','09:10','Rituels : date et mot du jour',{subject:'Français',domain:'Oral'}),S_('09:10','10:10','Lecture et compréhension','Français','Lecture'),P_('10:10','10:25'),S_('10:25','11:25','Nombres et calcul','Mathématiques','Nombres et calcul'),S_('11:25','12:00',"Production d'écrit",'Français','Écriture'),R_('13:20','13:35','Lecture offerte',{subject:'Français',domain:'Lecture'}),S_('13:35','14:20','Découverte du monde','Questionner le monde','Le vivant'),S_('14:20','15:05','Jeux collectifs','EPS','Conduire et maîtriser un affrontement collectif ou interindividuel'),P_('15:05','15:20'),S_('15:20','16:00','Arts plastiques','Arts plastiques','L’expression des émotions'),R_('16:00','16:10','Devoirs et rangement')],
+  5:[R_('08:40','08:50','Accueil'),R_('08:50','09:10','Rituels : calcul mental',{subject:'Mathématiques',domain:'Nombres et calcul'}),S_('09:10','10:10','Étude de la langue','Français','Grammaire et orthographe'),P_('10:10','10:25'),S_('10:25','11:25','Résolution de problèmes','Mathématiques','Résolution de problèmes'),S_('11:25','12:00','Anglais','Anglais','Prendre part à une conversation'),R_('13:20','13:35','Lecture offerte',{subject:'Français',domain:'Lecture'}),S_('13:35','14:10',"Conseil d'élèves",'EMC','Règles collectives et prise d’initiative'),S_('14:10','14:55','Chorale et écoute','Éducation musicale','Chanter'),P_('14:55','15:10'),S_('15:10','16:00','Athlétisme','EPS','Produire une performance optimale, mesurable à une échéance donnée'),R_('16:00','16:10','Devoirs et rangement')],
+  6:[]},
+ days:{},memos:[]}}
+const FIELDS=['title','subject','domain','lv','obj','common','ta','tb','mat','place','notes','suites','kind','start','end'];
+function normItem(o){
+  if(!o||typeof o!=='object')return null;
+  const r={id:/^[\w-]{1,40}$/.test(o.id)?o.id:uid()};
+  for(const f of FIELDS)if(typeof o[f]==='string'&&o[f])r[f]=o[f];
+  const t=/^([01]\d|2[0-3]):[0-5]\d$/;
+  if(!t.test(r.start)||!t.test(r.end)||min(r.end)<=min(r.start))return null;
+  if(!KIND[r.kind]&&!EMF[r.kind])r.kind='seance';
+  if(!['both','a','b'].includes(r.lv))r.lv='both';
+  if(Array.isArray(o.comp)){const c=[...new Set(o.comp.filter(isComp))].slice(0,40);if(c.length)r.comp=c}
+  r.title=r.title||'Sans titre';r.done=!!o.done;r.sdone=!!o.sdone;return r;
+}
+const list=a=>(Array.isArray(a)?a:[]).map(normItem).filter(Boolean);
+const str=x=>typeof x==='string'?x:'';
+function norm(o){
+  if(!o||o.app!=='cahier-journal'||!o.set||!o.edt)throw Error('format');
+  const n=fresh(),s=o.set;
+  if(ZONES[s.zone])n.set.zone=s.zone;
+  n.set.a=str(s.a).slice(0,20)||'CE1';n.set.b=str(s.b).slice(0,20)||'CE2';n.set.backup=str(s.backup);
+  for(const k in n.set.types)if(['classe','emf','off'].includes(s.types?.[k]))n.set.types[k]=s.types[k];
+  if(Array.isArray(s.hours)&&s.hours.length===4&&s.hours.every(t=>/^\d\d:\d\d$/.test(t)))n.set.hours=s.hours;
+  if(Array.isArray(s.vac))n.set.vac=s.vac.filter(v=>v&&isDate(str(v.from))&&isDate(str(v.to))).map(v=>V(str(v.label)||'Congés',v.from,v.to));
+  for(const k in n.edt)n.edt[k]=list(o.edt[k]).filter(i=>KIND[i.kind]); // le modèle ne concerne que la classe
+  for(const k in o.days||{})if(isDate(k)&&o.days[k]){const d=o.days[k],r={};
+    if(Array.isArray(d.items))r.items=list(d.items);
+    if(['classe','emf','off'].includes(d.type))r.type=d.type;
+    if(d.force)r.force=true;
+    r.bilan=str(d.bilan);r.trans=str(d.trans);
+    r.hw=(Array.isArray(d.hw)?d.hw:[]).filter(x=>x&&str(x.text)).map(x=>({id:uid(),text:x.text,lv:['both','a','b'].includes(x.lv)?x.lv:'both',due:isDate(str(x.due))?x.due:''}));
+    n.days[k]=r}
+  n.memos=(Array.isArray(o.memos)?o.memos:[]).filter(m=>m&&typeof m.t==='string').map(m=>({id:uid(),t:m.t}));
+  return n;
+}
+let S,storeOK=true,lost=false;
+try{const raw=localStorage.getItem(KEY);S=raw?norm(JSON.parse(raw)):fresh()}
+catch(e){lost=true;S=fresh();try{const r=localStorage.getItem(KEY);if(r)localStorage.setItem(KEY+'-illisible',r)}catch(_){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));if(!storeOK){storeOK=true;render()}}catch(e){if(storeOK){storeOK=false;render()}}}
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{S=norm(JSON.parse(e.newValue));if(!$('#dlg').open)render()}catch(_){}}});
+
+const typeOf=s=>S.days[s]?.type||S.set.types[dow(s)]||'off';
+const sort=a=>a.sort((x,y)=>x.start<y.start?-1:x.start>y.start?1:0);
+function items(s){
+  const d=S.days[s];if(d?.items)return sort(d.items);
+  if(closed(s)&&!d?.force)return[];
+  const t=typeOf(s);if(t!=='classe'||t!==S.set.types[dow(s)])return[];
+  return sort((S.edt[dow(s)]||[]).map(x=>({...x})));
+}
+function day(s){return S.days[s]??={}}
+function own(s){const it=items(s),d=day(s);d.items??=it;return d}
+const works=s=>typeOf(s)!=='off'&&(!closed(s)||S.days[s]?.force);
+function near(s,dir,type){for(let i=0,c=s;i<400;i++){c=add(c,dir);if(works(c)&&(!type||typeOf(c)===type))return c}return add(s,dir)}
+const today=()=>iso(new Date());
+let cur=works(today())?today():near(today(),1),view='semaine',tFrom,tTo,undoS=null,toastT;
+const color=i=>i.kind==='pause'?'#c9cedb':EMF[i.kind]?EMF[i.kind][1]:(MAT[i.subject]||MAT.Autre).c;
+const label=i=>EMF[i.kind]?EMF[i.kind][0]:i.kind==='rituel'&&(!i.subject||i.subject==='Autre')?'Rituel':i.subject||'Autre';
+const lvn=l=>l==='a'?S.set.a:l==='b'?S.set.b:`${S.set.a} et ${S.set.b}`;
+const pen=i=>`<span class="pen" style="--c:${color(i)}">${esc(label(i))}</span>`;
+
+/* ---------- Dessins à la craie selon la saison ---------- */
+const DECO={
+ hiver:'<path d="M60 12v80M25 32l70 40M95 32L25 72M60 28l-10-9M60 28l10-9M60 76l-10 9M60 76l10 9M39 40l-13 1M39 40l-5-12M81 64l13-1M81 64l5 12M81 40l13 1M81 40l5-12M39 64l-13-1M39 64l-5 12"/>',
+ printemps:'<circle cx="60" cy="38" r="9"/><path d="M60 29c-9-22 9-22 0 0M68 34c18-14 23 3 1 5M65 46c16 13 1 23-5 1M55 46c-16 13-1 23 5 1M52 34c-18-14-23 3-1 5M60 62v36M60 88c-19 2-25-9-25-15 15-1 24 5 25 15M60 82c15 0 21-8 21-14-13 0-20 5-21 14"/>',
+ ete:'<circle cx="60" cy="52" r="20"/><path d="M60 21V8M60 96V83M29 52H16M104 52H91M38 30l-9-9M91 83l-9-9M82 30l9-9M29 83l9-9M53 48v2M67 48v2M52 58q8 8 16 0"/>',
+ automne:'<path d="M60 98V46M60 78L36 64M60 78l24-14M60 60L46 46M60 60l14-14M60 84c-10 3-20 1-28 4 2-8-6-10-14-14 6-3 5-8 3-14 8 2 11 0 12-6 5 4 9 4 9 0-1-10-5-17-5-23 5 4 9 3 12-2 4-7 9-11 11-19 2 8 7 12 11 19 3 5 7 6 12 2 0 6-4 13-5 23 0 4 4 4 9 0 1 6 4 8 12 6-2 6-3 11 3 14-8 4-16 6-14 14-8-3-18-1-28-4"/>'
+};
+function deco(s){const m=+s.slice(5,7);return `<svg viewBox="0 0 120 104">${DECO[m===12||m<3?'hiver':m<6?'printemps':m<9?'ete':'automne']}</svg>`}
+
+/* ---------- Affichage ---------- */
+const TABS=[['semaine','Ma semaine','#c23a26'],['jour','Cahier du jour','#2a62a6'],['edt','Emploi du temps','#2f7a40'],['prog','Programmes','#177a7a'],['emf','Mes journées EMF','#7d4696'],['trans','Transmission','#b8620a'],['set','Réglages','#5b6579']];
+function render(){
+  const wk=monday(cur);let t,sub=periode(cur),s='';
+  if(view==='jour'){t=long(cur);s=typeOf(cur)==='emf'?'Journée EMF':typeOf(cur)==='classe'?`Classe de ${S.set.a} et ${S.set.b}`:'Journée sans classe'}
+  else if(view==='semaine'){const f=add(wk,4),a=D(wk),b=D(f);t=`Semaine du ${nb(a.getDate())}${a.getMonth()!==b.getMonth()?' '+MOIS[a.getMonth()]:''} au ${nb(b.getDate())} ${MOIS[b.getMonth()]} ${b.getFullYear()}`;s='Mon cahier journal';sub=periode(works(cur)?cur:wk)}
+  else{t={edt:'Mon emploi du temps',prog:'Les programmes officiels',emf:'Mes journées EMF',trans:'Fiche de transmission',set:'Réglages et sauvegarde',about:'À propos'}[view];s='Mon cahier journal';sub={edt:'Le modèle qui pré-remplit chaque jour de classe',prog:'Ce qui est travaillé, ce qui reste à voir',emf:'Un emploi du temps différent à chaque date',trans:"Pour la personne qui partage la classe",set:'Classe, horaires, vacances et copie de secours',about:'Origine, sources et données personnelles'}[view]}
+  $('#board').innerHTML=`<p class="small">${esc(s)}</p><h1>${esc(t)}</h1><p class="sub">${esc(sub)}</p>`;
+  $('#deco').innerHTML=deco(cur);
+  $('#nav').innerHTML=TABS.map(([k,l,c])=>`<button data-act="view" data-v="${k}" style="--c:${c}" ${k===view?'aria-current="page"':''}>${l}</button>`).join('');
+  $('#main').innerHTML=warn()+{semaine:vWeek,jour:vDay,edt:vEdt,prog:vProg,emf:vEmf,trans:vTrans,set:vSet,about:vAbout}[view]();
+}
+function warn(){
+  if(!storeOK)return `<div class="msg"><span><b>L'enregistrement automatique ne marche pas dans ce navigateur.</b> Fais une sauvegarde dans un fichier avant de fermer la page.</span><button class="btn sm" data-act="export">Sauvegarder</button></div>`;
+  if(lost)return `<div class="msg"><span>Les données enregistrées étaient illisibles. Recharge ta dernière sauvegarde depuis les réglages.</span><button class="btn sm" data-act="import">Charger une sauvegarde</button></div>`;
+  const n=Object.keys(S.days).length,b=S.set.backup;
+  if(view==='semaine'&&n>2&&(!b||add(b,7)<today()))return `<div class="msg"><span>${b?`Dernière sauvegarde : ${esc(short(b))}.`:"Aucune sauvegarde pour l'instant."} Pense à enregistrer une copie de ton cahier.</span><button class="btn sm" data-act="export">Sauvegarder</button></div>`;
+  return '';
+}
+const dues=s=>Object.entries(S.days).flatMap(([k,d])=>(d.hw||[]).filter(x=>x.due===s).map(x=>({...x,from:k})));
+function mini(i,act,attr){return `<button class="mini ${i.kind==='pause'?'pause':''}" style="--c:${color(i)}" data-act="${act}" ${attr} data-id="${i.id}"><time>${h(i.start)}</time><b>${esc(i.title)}</b>${i.done?'<span class="star" aria-label="Terminé">★</span>':'<span></span>'}${i.kind==='pause'?'':`<small>${esc(label(i))}${i.lv==='a'||i.lv==='b'?', '+esc(lvn(i.lv)):''}</small>`}</button>`}
+function vWeek(){
+  const w=monday(cur),ds=[0,1,2,3,4,5].map(n=>add(w,n)).filter(s=>typeOf(s)!=='off'||S.days[s]?.items?.length);
+  return `<div class="bar"><button class="btn ic" data-act="wk" data-n="-7" aria-label="Semaine précédente">‹</button><button class="btn" data-act="today">Aujourd'hui</button><button class="btn ic" data-act="wk" data-n="7" aria-label="Semaine suivante">›</button><span class="sp"></span><button class="btn" data-act="printW">Imprimer la semaine</button></div>
+  ${ds.length?'':'<p class="box">Aucun jour travaillé cette semaine. Tu peux choisir tes jours dans les réglages.</p>'}
+  <div class="week" style="--n:${ds.length||1}">${ds.map(s=>{const it=items(s),c=closed(s),e=typeOf(s)==='emf',du=dues(s);
+   return `<section class="col ${e?'emf':''} ${s===today()?'today':''}"><header><button data-act="go" data-d="${s}">${cap(JOURS[dow(s)])} ${nb(D(s).getDate())}</button><span class="badge ${e?'emf':''}">${e?'EMF':'Classe'}</span></header>
+   ${it.length?it.map(i=>mini(i,'edit',`data-d="${s}"`)).join(''):c?`<div class="empty"><h3>${esc(c)}</h3><p class="note">Pas de classe ce jour.</p></div>`:`<div class="empty">Rien de prévu. <button class="btn sm" data-act="new" data-d="${s}">Ajouter</button></div>`}
+   ${it.length?`<p class="more"><button class="btn sm" data-act="new" data-d="${s}">Ajouter</button></p>`:''}
+   ${du.length?`<div class="empty"><b>À rendre ce jour</b><ul>${du.map(x=>`<li>${esc(x.text)} (${esc(lvn(x.lv))})</li>`).join('')}</ul></div>`:''}</section>`}).join('')}</div>
+  <div style="margin-top:26px"><div class="bar" style="margin:0"><h2>Mes mémos</h2><button class="btn sm" data-act="memo">Ajouter un mémo</button></div>
+  <div class="postits">${S.memos.map(m=>`<div class="postit"><textarea aria-label="Mémo" data-memo="${m.id}" placeholder="Écris ici…">${esc(m.t)}</textarea><button data-act="memoX" data-id="${m.id}">Jeter</button></div>`).join('')||'<p class="note">Une idée, un achat, un appel à passer : colle un mémo ici.</p>'}</div></div>`;
+}
+const compTxt=k=>{const[n,,d,t]=k.split('|');return `<li><b>${esc(n)}, ${esc(d)} :</b> ${esc(t)}</li>`};
+function body(i,full){
+  let o='';const T=(l,x)=>x?`<div class="txtb"><span class="lab">${l} : </span>${esc(x)}</div>`:'';
+  if(EMF[i.kind]&&i.kind!=='pause')return T('Lieu',i.place)+T('Objectif',i.obj)+T('Notes',i.notes)+T('Suites à donner',i.suites);
+  if(i.kind==='pause')return '';
+  o+=i.domain?`<div class="txtb"><span class="lab">Domaine : </span>${esc(i.domain)}</div>`:'';
+  o+=T('Objectif',i.obj)+(i.common?`<div class="txtb">${esc(i.common)}</div>`:'');
+  const a=i.lv!=='b'&&i.ta,b=i.lv!=='a'&&i.tb;
+  if(a||b)o+=`<div class="two" ${a&&b?'':'style="grid-template-columns:1fr"'}>${a?`<div class="lvl"><b>${esc(S.set.a)}</b>${esc(i.ta)}</div>`:''}${b?`<div class="lvl b"><b>${esc(S.set.b)}</b>${esc(i.tb)}</div>`:''}</div>`;
+  o+=T('Matériel',i.mat);
+  const c=i.comp||[];if(c.length){const u=`<ul>${c.map(compTxt).join('')}</ul>`,t=`Programme officiel : ${c.length} objectif${c.length>1?'s':''}`;o+=full?`<div class="prg"><b>${t}</b>${u}</div>`:`<details class="prg"><summary>${t}</summary>${u}</details>`}
+  return o;
+}
+function vDay(){
+  const it=items(cur),t=typeOf(cur),e=t==='emf',c=closed(cur),d=S.days[cur]||{};let prev=null;
+  const rows=it.map(i=>{let n='';if(prev&&min(i.start)-min(prev)>=45&&prev<='13:00'&&i.start>='12:30')n='<div class="noon">Pause de midi</div>';if(!prev||i.end>prev)prev=i.end;
+   return n+`<article class="row ${i.kind==='pause'?'pause':''}" style="--c:${color(i)}"><div class="h">${h(i.start)}<small>${dur(min(i.end)-min(i.start))}</small></div>
+   <div class="top">${i.kind==='pause'?'':pen(i)}<button class="title" data-act="edit" data-d="${cur}" data-id="${i.id}">${esc(i.title)}</button>${i.kind!=='pause'&&(i.lv==='a'||i.lv==='b')?`<span class="badge">${esc(lvn(i.lv))}</span>`:''}
+   <span class="acts">${i.kind==='pause'?'':`<button class="stamp" data-act="done" data-id="${i.id}" aria-pressed="${!!i.done}">${i.done?'Fait !':'À faire'}</button>`}<button class="btn sm" data-act="edit" data-d="${cur}" data-id="${i.id}" aria-label="Modifier ${esc(i.title)}">Modifier</button></span></div>${body(i)}</article>`}).join('');
+  const mat=it.filter(i=>i.mat),du=dues(cur);
+  return `<div class="bar"><button class="btn ic" data-act="day" data-n="-1" aria-label="Journée précédente">‹</button><input type="date" id="pick" value="${cur}" aria-label="Aller à une date"><button class="btn ic" data-act="day" data-n="1" aria-label="Journée suivante">›</button>
+   <select id="dtype" aria-label="Type de journée">${[['classe','Journée de classe'],['emf','Journée EMF'],['off','Pas de travail']].map(([k,l])=>`<option value="${k}" ${k===t?'selected':''}>${l}</option>`).join('')}</select><span class="sp"></span>
+   ${t==='off'?'':'<button class="btn main" data-act="new" data-d="'+cur+'">Ajouter un créneau</button>'}<button class="btn" data-act="printD">Imprimer</button></div>
+  <div class="day"><div>${c&&!it.length?`<div class="box"><h2>${esc(c)}</h2><p>Pas de classe ce jour.</p>${t==='off'?'':'<p style="margin-top:10px"><button class="btn" data-act="force">Préparer quand même cette journée</button></p>'}</div>`:it.length?rows:`<div class="box"><h2>Page blanche</h2><p>${e?"Cette journée EMF est vide : ajoute seulement ce que tu as ce jour-là.":'Aucun créneau pour cette journée.'}</p></div>`}
+   ${d.items&&t!=='off'?'<p><button class="btn sm" data-act="reset">'+(e?'Vider la journée':"Repartir de l'emploi du temps")+'</button></p>':''}</div>
+  <aside>${e?'':`<div class="box"><h2>Devoirs</h2>${du.length?`<p class="lab" style="margin-top:6px">À rendre aujourd'hui</p><ul>${du.map(x=>`<li>${esc(x.text)} (${esc(lvn(x.lv))})</li>`).join('')}</ul>`:''}
+    ${(d.hw||[]).map(x=>`<div class="hw"><div>${esc(x.text)}<br><small class="note">${esc(lvn(x.lv))}${x.due?', pour '+esc(short(x.due)):''}</small></div><button class="x" data-act="hwX" data-id="${x.id}" aria-label="Supprimer ce devoir">✕</button></div>`).join('')}
+    <form class="hwf" data-form="hw"><input class="full" name="text" placeholder="Devoir à donner" aria-label="Devoir à donner" required><select name="lv" aria-label="Niveau">${['both','a','b'].map(l=>`<option value="${l}">${esc(lvn(l))}</option>`).join('')}</select><input type="date" name="due" aria-label="Pour le" value="${near(cur,1,'classe')}"><button class="btn sm full">Ajouter le devoir</button></form></div>
+    ${mat.length?`<div class="box"><h2>Matériel à prévoir</h2><ul>${mat.map(i=>`<li>${esc(i.mat)} <span class="note">(${h(i.start)})</span></li>`).join('')}</ul></div>`:''}`}
+   <div class="box"><h2>${e?'Bilan de la journée':'Bilan du jour'}</h2><textarea rows="5" data-day="bilan" aria-label="Bilan" placeholder="Ce qui a marché, ce qu'il faut revoir…">${esc(d.bilan)}</textarea></div>
+   ${e?'':`<div class="box"><h2>À transmettre</h2><p class="note">Visible sur la fiche pour l'autre enseignant.</p><textarea rows="4" data-day="trans" aria-label="À transmettre" placeholder="Absences, sortie, mot à faire signer…">${esc(d.trans)}</textarea></div>`}</aside></div>`;
+}
+function lanes(a){ // créneaux simultanés côte à côte
+  const out=[];let grp=[],end=0;const flush=()=>{const ends=[];grp.forEach(i=>{let k=ends.findIndex(x=>x<=min(i.start));if(k<0)k=ends.length;ends[k]=min(i.end);out.push([i,k])});const n=ends.length;out.slice(-grp.length).forEach(o=>o[2]=n);grp=[]};
+  a.forEach(i=>{if(grp.length&&min(i.start)>=end)flush();end=Math.max(grp.length?end:0,min(i.end));grp.push(i)});if(grp.length)flush();return out;
+}
+function grid(cols){ // col : {t titre, s sous-titre, b badge, attr, it créneaux}
+  const all=cols.flatMap(c=>c.it),st=Math.min(480,...all.map(i=>min(i.start)-15)),en=Math.max(990,...all.map(i=>min(i.end)+10)),a=Math.floor(st/60)*60,b=Math.ceil(en/60)*60,px=1.5;
+  return `<div class="grid" style="--n:${cols.length};--hr:${60*px}px"><div></div>${cols.map(c=>`<div class="gh">${c.t}${c.b||''}<br><button class="btn sm" data-act="new" ${c.attr}>Ajouter</button></div>`).join('')}
+  <div class="gt" style="height:${(b-a)*px}px">${Array.from({length:(b-a)/60+1},(_,n)=>`<span style="top:${n*60*px}px">${a/60+n}h</span>`).join('')}</div>
+  ${cols.map(c=>`<div class="gcol" ${c.attr} data-a="${a}" style="height:${(b-a)*px}px">${lanes(sort(c.it)).map(([i,k,n])=>{const m=min(i.end)-min(i.start);return `<button class="slot" data-act="edit" ${c.attr} data-id="${i.id}" title="${esc(i.title)}, ${h(i.start)} à ${h(i.end)}" style="--c:${color(i)};--l:${k/n*100}%;--w:${100/n}%;top:${(min(i.start)-a)*px}px;height:${Math.max(m*px-2,14)}px;${m<15?'font-size:11.5px;line-height:1.1':''}"><b>${esc(i.title)}</b>${m>=30?`<br><small>${h(i.start)} à ${h(i.end)}</small>`:` <small>${h(i.start)}</small>`}</button>`}).join('')}</div>`).join('')}</div>`;
+}
+function vEdt(){
+  const cl=[1,2,3,4,5,6].filter(d=>S.set.types[d]==='classe'),vol=x=>cl.flatMap(d=>S.edt[d]).filter(i=>i.kind!=='pause'&&x.includes(i.subject)).reduce((t,i)=>t+min(i.end)-min(i.start),0);
+  return `<div class="bar"><p style="flex:1;min-width:240px" class="box">Ce modèle concerne tes jours de classe. Clique sur une case vide pour ajouter un créneau, ou sur un créneau pour le modifier. Les journées déjà remplies ne changent pas.</p>${cl.some(d=>S.edt[d].length)?'<button class="btn warn" data-act="edtX">Tout vider</button>':''}</div>
+  ${cl.length?grid(cl.map(d=>({t:cap(JOURS[d]),attr:`data-dow="${d}"`,it:S.edt[d]}))):'<p class="box">Aucun jour de classe : choisis tes jours dans les réglages.</p>'}
+  <div class="box" style="margin-top:22px"><h2>Répartition horaire</h2><p class="note">Temps de tes jours de classe, comparé au volume de la semaine entière au cycle 2 (24 h). L'autre enseignant assure le reste.</p>
+  <div class="vol">${VOL.map(([l,x,r])=>{const v=vol(x);return `<span>${l}</span><span class="track" style="--c:${MAT[x[0]].c}"><i style="width:${Math.min(100,v/r*100)}%"></i></span><span>${v?dur(v):'0 min'} sur ${dur(r)}</span>`}).join('')}</div></div>`;
+}
+function vEmf(){
+  const all=Object.entries(S.days).flatMap(([s,d])=>typeOf(s)==='emf'?(d.items||[]).filter(i=>EMF[i.kind]&&i.kind!=='pause').map(i=>({...i,s})):[]).sort((a,b)=>(a.s+a.start)<(b.s+b.start)?1:-1);
+  const todo=all.filter(i=>i.suites&&!i.sdone).reverse(),notes=all.filter(i=>i.notes||i.suites||i.done);
+  const w=monday(cur),ds=[0,1,2,3,4,5].map(n=>add(w,n)).filter(s=>typeOf(s)==='emf');
+  return `<div class="bar"><button class="btn ic" data-act="wk" data-n="-7" aria-label="Semaine précédente">‹</button><button class="btn" data-act="today">Aujourd'hui</button><button class="btn ic" data-act="wk" data-n="7" aria-label="Semaine suivante">›</button><h2>Semaine du ${esc(long(w).replace('lundi ',''))}</h2></div>
+  ${ds.length?`<p class="note" style="margin-bottom:10px">Rien n'est placé d'avance. Clique dans une colonne pour ajouter un créneau à cette date seulement.</p><div class="emfg" style="--w:${ds.length*420+70}px">${grid(ds.map(s=>({t:`<button class="lk" data-act="go" data-d="${s}">${cap(JOURS[dow(s)])} ${nb(D(s).getDate())} ${MOIS[D(s).getMonth()]}</button>`,b:closed(s)?`<span class="badge">${esc(closed(s))}</span>`:'',attr:`data-d="${s}"`,it:items(s)})))}</div>`:'<p class="box">Pas de journée EMF cette semaine.</p>'}
+  <div class="msg" style="margin-top:22px"><span>Ces notes restent dans ton cahier et ne figurent jamais sur la fiche de transmission. Utilise des initiales plutôt que des noms.</span></div>
+  <div class="stack"><section class="box"><h2>Suites à donner</h2>${todo.length?todo.map(i=>`<label class="hw ck"><input type="checkbox" data-suite="${i.id}" data-d="${i.s}"><div>${esc(i.suites)}<br><small class="note">${esc(i.title)}, ${esc(short(i.s))}</small></div></label>`).join(''):'<p class="note">Rien en attente. Les suites notées dans tes journées EMF apparaîtront ici.</p>'}</section>
+  <section class="box"><h2>Historique</h2>${notes.length?notes.map(i=>`<div class="hw"><div>${pen(i)}<button class="btn sm" data-act="go" data-d="${i.s}">${esc(short(i.s))}</button> <b>${esc(i.title)}</b>${body(i)}</div></div>`).join(''):'<p class="note">Tes visites et entretiens annotés s\'afficheront ici, du plus récent au plus ancien.</p>'}</section></div>`;
+}
+let pS='Français',pL='a',pF='all';
+function seen(){ // objectifs rattachés à des séances de l'année scolaire en cours
+  const y=+cur.slice(0,4)-(+cur.slice(5,7)<9?1:0),a=`${y}-09-01`,b=`${y+1}-09-01`,m={};
+  for(const s of Object.keys(S.days).sort())if(s>=a&&s<b)for(const i of S.days[s].items||[])for(const k of i.comp||[]){const o=m[k]??={done:[],plan:[]};o[i.done?'done':'plan'].push(s)}
+  return m;
+}
+function vProg(){
+  if(pL==='b'&&nk(S.set.a)===nk(S.set.b))pL='a';
+  const L=progFor(pS,pL),m=seen(),nD=L.filter(p=>m[p.k]?.done.length).length,name=lvs(pL)[0],ref=REF[pS]||C2020,cy=L[0]?.n==='Cycle 2';
+  const shown=L.filter(p=>pF==='all'||(pF==='todo'?!m[p.k]:!!m[p.k])),ds=[...new Set(shown.map(p=>p.d))];
+  const st=p=>{const o=m[p.k];if(!o)return '<span class="ps">Pas encore vu</span>';const x=o.done.at(-1)||o.plan[0];
+    return `<button class="ps ${o.done.length?'ok':'pl'}" data-act="go" data-d="${x}">${o.done.length?`Vu ${o.done.length} fois, le ${esc(short(x))}`:`Prévu ${esc(short(x))}`}</button>`};
+  return `<div class="bar"><label class="f">Matière<select id="pS">${Object.keys(MAT).filter(x=>x!=='Autre').map(x=>`<option ${x===pS?'selected':''}>${x}</option>`).join('')}</select></label>
+   <label class="f">Niveau<select id="pL">${['a','b'].map(l=>`<option value="${l}" ${l===pL?'selected':''}>${esc(lvs(l)[0])}</option>`).join('')}</select></label>
+   <label class="f">Afficher<select id="pF">${[['all','Tous les objectifs'],['todo','Pas encore vus'],['seen','Vus ou prévus']].map(([k,l])=>`<option value="${k}" ${k===pF?'selected':''}>${l}</option>`).join('')}</select></label></div>
+  ${L.length?`<div class="box"><h2>${esc(pS)}, ${esc(name)}</h2><div class="vol" style="grid-template-columns:1fr auto"><span class="track" style="--c:${MAT[pS].c}"><i style="width:${nD/L.length*100}%"></i></span><span>${nD} sur ${L.length} objectifs vus</span></div>
+   <p class="note" style="margin-top:8px">Un objectif compte comme vu quand la séance est tamponnée « Fait ! ».${cy?' Ce programme est écrit pour tout le cycle 2 : la liste est la même en CE1 et en CE2.':''}</p>
+   <p class="note">Source : <a href="${ref[1]}" target="_blank" rel="noopener noreferrer">${esc(ref[0])}</a> (en ligne).</p></div>
+  ${ds.map(d=>`<section class="box pd"><h2>${esc(d)}</h2>${[...new Set(shown.filter(p=>p.d===d).map(p=>p.u))].map(u=>`${u?`<h3>${esc(u)}</h3>`:''}<ul class="pl">${shown.filter(p=>p.d===d&&p.u===u).map(p=>`<li><span>${esc(p.t)}</span>${st(p)}</li>`).join('')}</ul>`).join('')}</section>`).join('')||'<p class="box" style="margin-top:14px">Aucun objectif dans cette liste.</p>'}`
+  :`<p class="box">Les programmes intégrés sont ceux du CE1 et du CE2. Écris « CE1 » ou « CE2 » comme nom de niveau dans les réglages pour les afficher.</p>`}`;
+}
+function transDays(){const o=[];if(tFrom<=tTo)for(let s=tFrom,n=0;s<=tTo&&n<62;s=add(s,1),n++)if(typeOf(s)==='classe'&&(items(s).length||S.days[s]?.trans||S.days[s]?.hw?.length))o.push(s);return o}
+function letter(){
+  const ds=transDays(),li=a=>`<ul>${a.join('')}</ul>`;
+  const it=(s,f)=>items(s).filter(i=>KIND[i.kind]&&i.kind!=='pause'&&!(i.kind==='rituel'&&!i.common&&!i.ta&&!i.tb)&&f(i));
+  const line=i=>`<li><b>${esc(label(i))} :</b> ${esc(i.title)}${i.lv==='a'||i.lv==='b'?` (${esc(lvn(i.lv))})`:''}${i.common?`. ${esc(i.common)}`:''}${i.lv!=='b'&&i.ta?`<br>${esc(S.set.a)} : ${esc(i.ta)}`:''}${i.lv!=='a'&&i.tb?`<br>${esc(S.set.b)} : ${esc(i.tb)}`:''}</li>`;
+  const sec=(t,f)=>{const x=ds.map(s=>{const a=f(s);return a.length?`<h4>${cap(long(s))}</h4>${li(a)}`:''}).join('');return `<h3>${t}</h3>${x||'<p class="note">Rien à signaler.</p>'}`};
+  if(!ds.length)return '<div class="letter"><p>Aucune journée de classe sur ces dates.</p></div>';
+  return `<div class="letter" id="letter"><h2>Transmission, classe de ${esc(S.set.a)} et ${esc(S.set.b)}</h2><p class="note">Du ${esc(long(tFrom))} au ${esc(long(tTo))}</p>
+  ${sec('Points à signaler',s=>S.days[s]?.trans?[`<li style="white-space:pre-wrap">${esc(S.days[s].trans)}</li>`]:[])}
+  ${sec('Ce qui a été fait',s=>it(s,i=>i.done).map(line))}${sec('Prévu, pas encore coché comme fait',s=>it(s,i=>!i.done).map(line))}
+  ${sec('Devoirs donnés',s=>(S.days[s]?.hw||[]).map(x=>`<li>${esc(x.text)} (${esc(lvn(x.lv))})${x.due?', pour '+esc(long(x.due)):''}</li>`))}</div>`;
+}
+function vTrans(){
+  return `<div class="bar"><label class="f">Du<input type="date" id="tf" value="${tFrom}"></label><label class="f">au<input type="date" id="tt" value="${tTo}"></label><span class="sp"></span><button class="btn" data-act="copyT">Copier le texte</button><button class="btn main" data-act="printT">Imprimer ou PDF</button></div>${letter()}`;
+}
+function vAbout(){
+  const a=r=>`<li><a href="${r[1]}" target="_blank" rel="noopener noreferrer">${esc(r[0])}</a></li>`;
+  return `<div class="stack" style="max-width:820px"><section class="box"><h2>Un outil personnel</h2><p>Ce cahier journal est un outil gratuit, créé pour une classe de CE1 et CE2 avec l'aide d'une intelligence artificielle. Ce n'est pas un outil officiel : il n'est ni édité ni validé par le ministère de l'Éducation nationale.</p></section>
+  <section class="box"><h2>Tes données restent chez toi</h2><ul><li>Tout ce que tu écris est enregistré dans ce navigateur, sur cet appareil. L'appli n'envoie rien, ne crée pas de compte et ne mesure pas l'audience.</li><li>Si tu utilises la version en ligne, l'hébergeur GitHub Pages reçoit, comme tout site, des informations techniques de connexion telles que l'adresse IP.</li><li>Sur un ordinateur partagé, une autre personne utilisant le même navigateur peut lire ton cahier.</li><li>Écris des initiales plutôt que des noms d'élèves ou de collègues, et garde tes fichiers de sauvegarde pour toi.</li><li>Pour tout supprimer : Réglages, puis « Effacer mon cahier ».</li></ul></section>
+  <section class="box"><h2>Sources</h2><p>Objectifs repris des programmes en vigueur en 2026-2027 pour le CE1 et le CE2. En cas de doute, le texte officiel fait foi.</p><ul>${[...Object.values(REF),C2020].map(a).join('')}</ul><p style="margin-top:8px">Vacances scolaires : calendrier officiel 2026-2027, données ouvertes du ministère de l'Éducation nationale.</p></section></div>`;
+}
+function vSet(){
+  const s=S.set;
+  return `<div class="stack"><section class="box"><h2>Sauvegarde</h2><p>Ton cahier est enregistré dans ce navigateur, sur cet ordinateur. Garde une copie dans un fichier : elle sert aussi à passer d'un appareil à l'autre.</p><p class="note">${s.backup?'Dernière sauvegarde : '+esc(long(s.backup)):'Aucune sauvegarde pour le moment.'}</p>
+   <div class="bar" style="margin:12px 0 0"><button class="btn main" data-act="export">Sauvegarder dans un fichier</button><button class="btn" data-act="import">Charger une sauvegarde</button></div></section>
+  <section class="box"><h2>Ma classe</h2><div class="fields" style="margin-top:8px"><label class="f">Premier niveau<input data-set="a" value="${esc(s.a)}" maxlength="20"></label><label class="f">Second niveau<input data-set="b" value="${esc(s.b)}" maxlength="20"></label></div></section>
+  <section class="box"><h2>Ma semaine</h2><div class="fields" style="margin-top:8px">${[1,2,3,4,5,6].map(d=>`<label class="f">${cap(JOURS[d])}<select data-type="${d}">${[['classe','Classe'],['emf','EMF'],['off','Pas de travail']].map(([k,l])=>`<option value="${k}" ${s.types[d]===k?'selected':''}>${l}</option>`).join('')}</select></label>`).join('')}</div>
+   <div class="fields" style="margin-top:14px">${['Début du matin','Fin du matin',"Début de l'après-midi","Fin de l'après-midi"].map((l,n)=>`<label class="f">${l}<input type="time" data-hour="${n}" value="${s.hours[n]}"></label>`).join('')}</div><p class="note" style="margin-top:8px">Ces horaires servent à proposer l'heure des nouveaux créneaux.</p></section>
+  <section class="box"><h2>Vacances et jours sans classe</h2><p class="note">Dates officielles 2026-2027. Les jours fériés sont ajoutés automatiquement. À compléter pour l'année suivante.</p>
+   <label class="f" style="max-width:200px;margin-top:8px">Zone<select id="zone">${['A','B','C'].map(z=>`<option ${z===s.zone?'selected':''}>${z}</option>`).join('')}</select></label>
+   ${s.vac.map((v,n)=>`<div class="vac"><input data-vac="${n}" data-k="label" value="${esc(v.label)}" aria-label="Nom"><input type="date" data-vac="${n}" data-k="from" value="${v.from}" aria-label="Premier jour sans classe"><input type="date" data-vac="${n}" data-k="to" value="${v.to}" aria-label="Dernier jour sans classe"><button class="x" data-act="vacX" data-n="${n}" aria-label="Supprimer ${esc(v.label)}">✕</button></div>`).join('')}
+   <p style="margin-top:10px"><button class="btn sm" data-act="vacN">Ajouter des dates</button></p></section>
+  <section class="box"><h2>Tout effacer</h2><p>Remet le cahier à neuf, avec l'emploi du temps de classe d'exemple.</p><p style="margin-top:10px"><button class="btn warn" data-act="wipe">Effacer mon cahier</button></p></section></div>`;
+}
+
+/* ---------- Fenêtre d'un créneau ---------- */
+let ctx=null,dirty=false;const dlg=$('#dlg');
+function openItem(c){
+  ctx=c;dirty=false;
+  const emf=(c.iso?typeOf(c.iso):S.set.types[c.dow])==='emf',src=c.iso?items(c.iso):S.edt[c.dow];
+  let i=c.id&&src.find(x=>x.id===c.id);ctx.id=i?i.id:null;ctx.emf=emf;
+  if(!i){const H=S.set.hours,last=src.length?src.reduce((m,x)=>x.end>m?x.end:m,'00:00'):H[0];let st=c.start||(min(last)>=min(H[3])?H[0]:last);if(st>=H[1]&&st<H[2]&&!c.start)st=H[2];
+    i={kind:emf?'visite':'seance',start:st,end:hm(Math.min(min(st)+45,1439)),title:'',subject:'Français',lv:'both'}}
+  const kinds=emf?Object.entries(EMF).map(([k,v])=>[k,v[0]]):Object.entries(KIND);
+  if(!kinds.some(k=>k[0]===i.kind))kinds.push([i.kind,EMF[i.kind]?EMF[i.kind][0]:KIND[i.kind]]);
+  const F=(l,n,r=3,ph='')=>`<label class="f" data-f="${n}"><span>${l}</span><textarea name="${n}" rows="${r}" placeholder="${ph}">${esc(i[n])}</textarea></label>`;
+  dlg.innerHTML=`<form method="dialog" novalidate><div class="dh"><h2 id="dlgT">${ctx.id?'Modifier le créneau':'Nouveau créneau'}</h2><p>${c.iso?cap(long(c.iso)):'Emploi du temps, chaque '+JOURS[c.dow]}</p></div><div class="db">
+   <label class="f">Titre<input name="title" value="${esc(i.title)}" required autocomplete="off" placeholder="${emf?'Visite, classe de CP':'Lecture, addition posée…'}"></label>
+   <div class="fields"><label class="f">Type<select name="kind">${kinds.map(([k,l])=>`<option value="${k}" ${k===i.kind?'selected':''}>${l}</option>`).join('')}</select></label><label class="f">Début<input type="time" name="start" value="${i.start}"></label><label class="f">Fin<input type="time" name="end" value="${i.end}"></label></div>
+   ${emf?F('Lieu','place',1,'École, classe')+F('Objectif','obj',2)+F('Notes','notes',5,"Observations, points d'appui, conseils")+F('Suites à donner','suites',2,'Document à envoyer, date à fixer…'):
+   `<div class="fields" data-f="subj"><label class="f">Matière<select name="subject">${Object.keys(MAT).map(m=>`<option ${m===(i.subject||'Autre')?'selected':''}>${m}</option>`).join('')}</select></label><label class="f">Domaine<input name="domain" list="doms" value="${esc(i.domain)}" autocomplete="off"><datalist id="doms"></datalist></label><label class="f">Niveau<select name="lv">${['both','a','b'].map(l=>`<option value="${l}" ${l===(i.lv||'both')?'selected':''}>${esc(lvn(l))}</option>`).join('')}</select></label></div>
+   <div class="box" data-f="prog" id="prog"></div>
+   ${F('Objectif','obj',2)+F('Déroulement commun','common',3)}<div class="two" data-f="lv2" style="margin:0">${F(esc(S.set.a),'ta',4,'Activité pour ce niveau')+F(esc(S.set.b),'tb',4,'Activité pour ce niveau')}</div>${F('Matériel','mat',1)}`}
+   ${ctx.id&&c.iso?`<div class="box"><div class="bar" style="margin:0"><label class="f">Copier ou déplacer vers<input type="date" name="target" value="${near(c.iso,1,emf?'emf':'classe')}"></label><button type="button" class="btn sm" data-act="copy">Copier</button><button type="button" class="btn sm" data-act="move">Déplacer</button></div></div>`:''}
+   <p class="err" id="err" role="alert"></p></div>
+   <div class="df">${ctx.id?'<button type="button" class="btn warn" data-act="del">Supprimer</button>':''}<span style="flex:1"></span><button type="button" class="btn" data-act="cancel">Annuler</button><button class="btn main">Enregistrer</button></div></form>`;
+  ctx.comp=new Set(i.comp||[]);ctx.pk=null;sync();dlg.showModal();if(!ctx.id)dlg.querySelector('[name=title]').focus();
+}
+function sync(){
+  const f=dlg.querySelector('form'),p=f.kind.value==='pause',q=n=>f.querySelector(`[data-f="${n}"]`);
+  for(const n of['obj','common','mat','subj','lv2','place','notes','suites','prog'])if(q(n))q(n).hidden=p;
+  if(f.lv){q('ta').hidden=f.lv.value==='b';q('tb').hidden=f.lv.value==='a';
+    const k=f.subject.value+'|'+f.lv.value;if(k!==ctx.pk){ctx.pk=k;$('#doms').innerHTML=[...new Set(progFor(f.subject.value,f.lv.value).map(x=>x.d))].map(x=>`<option value="${esc(x)}">`).join('');drawProg()}}
+}
+const keepComp=(k,m,l)=>{const p=k.split('|');return p[1]===m&&(l==='both'||p[0]==='Cycle 2'||nk(p[0])!==nk(l==='a'?S.set.b:S.set.a)||nk(S.set.a)===nk(S.set.b))};
+const picked=()=>{const f=dlg.querySelector('form');return [...ctx.comp].filter(k=>keepComp(k,f.subject.value,f.lv.value))};
+function drawPicked(){const c=picked();$('#pickN').textContent=c.length?`${c.length} choisi${c.length>1?'s':''}`:'Aucun objectif choisi';
+  $('#pickL').innerHTML=c.map(k=>`<div class="hw"><div>${esc(k.split('|')[3])}<br><small class="note">${esc(k.split('|')[0])}, ${esc(k.split('|')[2])}</small></div><button type="button" class="x" data-act="compX" data-k="${esc(k)}" aria-label="Retirer cet objectif">✕</button></div>`).join('')}
+function drawProg(){
+  const f=dlg.querySelector('form'),m=f.subject.value,L=progFor(m,f.lv.value),dom=f.domain.value.replace(/'/g,'’'),g=[...new Set(L.map(p=>p.n+'|'+p.d))],sn=seen();
+  $('#prog').innerHTML=`<div class="bar" style="margin:0"><h3>Programme officiel</h3><span class="note" id="pickN"></span></div><div id="pickL"></div>`+(L.length?`<details class="pk" id="pk"><summary>Choisir dans le programme</summary><input type="search" id="progQ" placeholder="Chercher un mot : fractions, dictée…" aria-label="Chercher dans le programme" autocomplete="off">
+   <div class="pkl">${g.map(x=>{const[n,d]=x.split('|');return `<details class="pg2" ${d===dom?'open data-o="1"':''}><summary>${esc(n)}, ${esc(d)}</summary>${L.filter(p=>p.n===n&&p.d===d).map((p,q,a)=>`${p.u&&p.u!==a[q-1]?.u?`<b class="lab">${esc(p.u)}</b>`:''}<label class="ck"><input type="checkbox" data-comp="${esc(p.k)}" ${ctx.comp.has(p.k)?'checked':''}><span>${esc(p.t)}${sn[p.k]?.done.length?` <small class="note">(déjà vu ${sn[p.k].done.length} fois)</small>`:''}</span></label>`).join('')}</details>`}).join('')}<p class="note" id="progNo" hidden>Aucun objectif ne contient ce mot.</p></div></details>`
+   :`<p class="note">${m==='Autre'?'Choisis une matière pour voir son programme.':'Programmes disponibles pour le CE1 et le CE2.'}</p>`);
+  drawPicked();
+}
+const plain=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/'/g,'’').toLowerCase();
+function filterProg(){const q=plain($('#progQ').value.trim());let tot=0;
+  dlg.querySelectorAll('.pg2').forEach(g=>{let n=0;g.querySelectorAll('label').forEach(l=>{const ok=!q||plain(l.textContent).includes(q);l.hidden=!ok;n+=ok});g.querySelectorAll('.lab').forEach(b=>b.hidden=!!q);g.hidden=!n;g.open=q?n>0:!!g.dataset.o;tot+=n});$('#progNo').hidden=tot>0}
+function readForm(){
+  const f=dlg.querySelector('form'),src=ctx.iso?items(ctx.iso):S.edt[ctx.dow],old=ctx.id&&src.find(x=>x.id===ctx.id),i={...(old||{id:uid()})};
+  for(const n of FIELDS)if(f.elements[n])i[n]=f.elements[n].value.trim();
+  if(!ctx.emf){const c=i.kind==='pause'?[]:picked();if(c.length)i.comp=c;else delete i.comp}
+  const er=!i.title?'Donne un titre au créneau.':!i.start||!i.end?'Indique le début et la fin.':min(i.end)<=min(i.start)?'La fin doit être après le début.':'';
+  $('#err').textContent=er;if(er){$('#err').scrollIntoView({block:'nearest'});return null}
+  return i;
+}
+function put(i){
+  const a=ctx.iso?own(ctx.iso).items:S.edt[ctx.dow],k=a.findIndex(x=>x.id===i.id);k<0?a.push(i):a[k]=i;sort(a);
+}
+const tryClose=()=>{if(!dirty||confirm('Fermer sans enregistrer tes changements ?'))dlg.close()};
+dlg.addEventListener('cancel',e=>{e.preventDefault();tryClose()});
+dlg.addEventListener('input',e=>{const t=e.target;if(t.id==='progQ')return filterProg();
+  if(t.dataset.comp){const k=t.dataset.comp,f=dlg.querySelector('form');t.checked?ctx.comp.add(k):ctx.comp.delete(k);if(t.checked&&!f.domain.value)f.domain.value=k.split('|')[2];drawPicked()}
+  if(t.name!=='target')dirty=true;sync()});
+dlg.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='progQ')e.preventDefault()});
+dlg.addEventListener('submit',e=>{e.preventDefault();const i=readForm();if(!i)return;put(i);save();dlg.close();render();toast('Créneau enregistré')});
+
+/* ---------- Outils ---------- */
+function toast(t,undo){const el=$('#toast');clearTimeout(toastT);el.innerHTML=`<span>${esc(t)}</span>${undo?'<button data-act="undo">Annuler</button>':''}`;el.hidden=false;toastT=setTimeout(()=>el.hidden=true,undo?9000:2800)}
+const snap=()=>{undoS=JSON.stringify(S)};
+function exportFile(){
+  S.set.backup=today();save();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download=`cahier-journal-${today()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  render();toast('Sauvegarde envoyée dans tes téléchargements');
+}
+$('#file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const n=norm(JSON.parse(await f.text()));if(!confirm('Remplacer le cahier actuel par cette sauvegarde ?'))return;snap();S=n;lost=false;save();render();toast('Sauvegarde chargée',true)}
+  catch(_){toast("Ce fichier n'est pas une sauvegarde du cahier journal")}});
+function pDay(s){
+  const it=items(s),d=S.days[s]||{},e=typeOf(s)==='emf';
+  return `<section class="pg"><h1>${esc(long(s))}</h1><table>${it.map(i=>`<tr class="${i.kind==='pause'?'pause':''}"><td class="t" style="--c:${color(i)}">${h(i.start)}<br>${i.kind==='pause'?'':h(i.end)}</td><td>${i.kind==='pause'?esc(i.title):`<b>${esc(i.title)}</b> <span class="note">${esc(label(i))}, ${dur(min(i.end)-min(i.start))}${i.lv==='a'||i.lv==='b'?', '+esc(lvn(i.lv)):''}</span>${body(i,true)}`}</td></tr>`).join('')||`<tr><td>${esc(closed(s)||'Aucun créneau')}</td></tr>`}</table>
+  ${(d.hw||[]).length?`<div class="bil"><b>Devoirs</b><ul>${d.hw.map(x=>`<li>${esc(x.text)} (${esc(lvn(x.lv))})${x.due?', pour '+esc(short(x.due)):''}</li>`).join('')}</ul></div>`:''}
+  ${!e&&d.trans?`<div class="bil"><b>À transmettre</b>\n${esc(d.trans)}</div>`:''}<div class="bil"><b>Bilan</b>\n${esc(d.bilan)}</div></section>`;
+}
+function doPrint(html,name){const t=document.title;$('#print').innerHTML=html;document.title=name;window.print();document.title=t}
+
+/* ---------- Actions ---------- */
+const setT=()=>{const w=monday(cur);const c=[0,1,2,3,4,5].map(n=>add(w,n)).filter(s=>typeOf(s)==='classe');tFrom=c[0]||w;tTo=c.at(-1)||add(w,4)};
+const A={
+ view:b=>{view=b.dataset.v;if(view==='trans')setT();render();scrollTo(0,0)},
+ wk:b=>{cur=add(monday(cur),+b.dataset.n);const f=[0,1,2,3,4].map(n=>add(cur,n)).find(works);if(f)cur=f;render()},
+ today:()=>{cur=today();render()},
+ day:b=>{cur=near(cur,+b.dataset.n);render()},
+ go:b=>{cur=b.dataset.d;view='jour';render();scrollTo(0,0)},
+ edit:b=>openItem({iso:b.dataset.d,dow:+b.dataset.dow,id:b.dataset.id}),
+ new:b=>openItem({iso:b.dataset.d,dow:+b.dataset.dow}),
+ done:b=>{const i=own(cur).items.find(x=>x.id===b.dataset.id);i.done=!i.done;save();render();$(`[data-act=done][data-id="${i.id}"]`)?.focus()},
+ force:()=>{day(cur).force=true;save();render()},
+ reset:()=>{snap();delete S.days[cur].items;save();render();toast(typeOf(cur)==='emf'?'Journée vidée':"Journée remise à l'emploi du temps",true)},
+ hwX:b=>{snap();const d=day(cur);d.hw=d.hw.filter(x=>x.id!==b.dataset.id);save();render();toast('Devoir supprimé',true)},
+ memo:()=>{S.memos.push({id:uid(),t:''});save();render();[...document.querySelectorAll('.postit textarea')].at(-1).focus()},
+ memoX:b=>{snap();S.memos=S.memos.filter(m=>m.id!==b.dataset.id);save();render();toast('Mémo jeté',true)},
+ compX:b=>{ctx.comp.delete(b.dataset.k);dirty=true;const c=[...dlg.querySelectorAll('[data-comp]')].find(x=>x.dataset.comp===b.dataset.k);if(c)c.checked=false;drawPicked()},
+ edtX:()=>{snap();for(const d in S.edt)if(S.set.types[d]==='classe')S.edt[d]=[];save();render();toast('Emploi du temps vidé',true)},
+ cancel:tryClose,
+ del:()=>{snap();const a=ctx.iso?own(ctx.iso).items:S.edt[ctx.dow];a.splice(a.findIndex(x=>x.id===ctx.id),1);save();dlg.close();render();toast('Créneau supprimé',true)},
+ copy:()=>transfer(false),move:()=>transfer(true),
+ undo:()=>{if(undoS){S=norm(JSON.parse(undoS));undoS=null;save();render();toast('Annulé')}},
+ export:exportFile,import:()=>$('#file').click(),
+ vacX:b=>{snap();S.set.vac.splice(+b.dataset.n,1);save();render();toast('Dates supprimées',true)},
+ vacN:()=>{S.set.vac.push(V('Congés',today(),today()));save();render()},
+ wipe:()=>{if(confirm('Effacer tout le cahier de cet ordinateur ?')){snap();S=fresh();save();render();toast('Cahier remis à neuf',true)}},
+ printD:()=>doPrint(pDay(cur),'Cahier journal '+cur),
+ printW:()=>{const w=monday(cur);doPrint([0,1,2,3,4,5].map(n=>add(w,n)).filter(s=>items(s).length).map(pDay).join('')||'<p>Aucun créneau cette semaine.</p>','Cahier journal semaine du '+w)},
+ printT:()=>doPrint(letter(),'Transmission '+tFrom),
+ copyT:async()=>{const el=$('#letter');if(!el)return toast('Rien à copier');const t=el.innerText;try{await navigator.clipboard.writeText(t);toast('Texte copié')}catch(_){const r=document.createRange();r.selectNodeContents(el);const g=getSelection();g.removeAllRanges();g.addRange(r);let ok=false;try{ok=document.execCommand('copy')}catch(e){}toast(ok?'Texte copié':'Le texte est sélectionné : copie-le avec le clavier')}}
+};
+function transfer(move){
+  const i=readForm(),t=dlg.querySelector('[name=target]').value;if(!i)return;
+  const say=m=>{$('#err').textContent=m};
+  if(!isDate(t))return say('Choisis une date.');if(move&&t===ctx.iso)return say('Choisis une autre date.');
+  if(typeOf(t)!==(ctx.emf?'emf':'classe'))return say(`Le ${long(t)} n'est pas une journée ${ctx.emf?'EMF':'de classe'}.`);
+  snap();const n={...i,id:uid(),done:false,sdone:false};if(closed(t))day(t).force=true;
+  put(i);const d=own(t);d.items.push(n);sort(d.items);
+  if(move){const a=own(ctx.iso).items;a.splice(a.findIndex(x=>x.id===i.id),1)}
+  save();dlg.close();render();toast(`${move?'Déplacé':'Copié'} au ${long(t)}`,true);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(b){A[b.dataset.act](b);return}
+  const c=e.target.closest('.gcol');if(c){const m=+c.dataset.a+Math.floor((e.clientY-c.getBoundingClientRect().top)/1.5/5)*5;openItem({iso:c.dataset.d,dow:+c.dataset.dow,start:hm(m)})}
+});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(d.day){day(cur)[d.day]=t.value;save()}
+  else if(d.memo){S.memos.find(m=>m.id===d.memo).t=t.value;save()}
+  else if(d.set){S.set[d.set]=t.value.trim()||(d.set==='a'?'Niveau 1':'Niveau 2');save()}
+});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(t.id==='pick'){if(isDate(t.value)){cur=t.value;render()}}
+  else if(t.id==='dtype'){snap();const x=day(cur);x.type=t.value;save();render();toast('Type de journée modifié',true)}
+  else if(t.id==='pS'||t.id==='pL'||t.id==='pF'){if(t.id==='pS')pS=t.value;else if(t.id==='pL')pL=t.value;else pF=t.value;const id=t.id;render();$('#'+id).focus()}
+  else if(t.id==='tf'||t.id==='tt'){if(isDate(t.value)){t.id==='tf'?tFrom=t.value:tTo=t.value;render()}}
+  else if(t.id==='zone'){snap();S.set.zone=t.value;S.set.vac=structuredClone(ZONES[t.value]);save();render();toast('Vacances de la zone '+t.value,true)}
+  else if(d.type){S.set.types[d.type]=t.value;save()}
+  else if(d.hour){if(t.value){S.set.hours[d.hour]=t.value;save()}}
+  else if(d.vac){const v=S.set.vac[d.vac];if(d.k==='label')v.label=t.value.trim()||'Congés';else if(isDate(t.value)){v[d.k]=t.value;if(v.to<v.from){v[d.k==='from'?'to':'from']=t.value;render()}}save()}
+  else if(d.suite){snap();S.days[d.d].items.find(i=>i.id===d.suite).sdone=true;save();render();toast('Suite terminée',true)}
+});
+document.addEventListener('submit',e=>{if(e.target.dataset.form!=='hw')return;e.preventDefault();const f=e.target,t=f.text.value.trim();if(!t)return;
+  const d=day(cur);(d.hw??=[]).push({id:uid(),text:t,lv:f.lv.value,due:f.due.value});save();render();$('.hwf input').focus()});
+setT();render();
+</script>
+</body>
+</html>
